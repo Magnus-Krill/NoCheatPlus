@@ -79,22 +79,26 @@ public class MovingUtil {
                 || move.to.extraPropertiesValid && move.to.onGroundOrResetCond) {
             data.invalidMaceFall = false;
         }
+        final int impulseAge = data.nativePush == null ? -1 : player.getTicksLived() - data.nativePush.getLastImpulseTick();
+        if (impulseAge >= 0 && impulseAge <= NativePushTracker.MAX_WINDOW) {
+            // A fresh server-accepted impulse starts a legitimate new descent, even if a prior
+            // correction left a forged-dive latch behind.
+            data.invalidMaceFall = false;
+            move.maceFallHistoryBoundary = true;
+            return false;
+        }
+        if (data.getVerticalVelocityTracker() != null
+                && data.peekVerticalVelocity(move.yDistance, 0, Integer.MAX_VALUE) != null) {
+            data.invalidMaceFall = false;
+            move.maceFallHistoryBoundary = true;
+            return false;
+        }
         // Setbacks invalidate the move trace, but must not make the same attack valid on retry.
         if (data.invalidMaceFall) {
             move.invalidMaceFall = true;
             return true;
         }
         if (move.verVelUsed != null || data.fireworksBoostDuration > 0 || player.isRiptiding()) {
-            move.maceFallHistoryBoundary = true;
-            return false;
-        }
-        final int impulseAge = data.nativePush == null ? -1 : player.getTicksLived() - data.nativePush.getLastImpulseTick();
-        if (impulseAge >= 0 && impulseAge <= NativePushTracker.MAX_WINDOW) {
-            move.maceFallHistoryBoundary = true;
-            return false;
-        }
-        if (data.getVerticalVelocityTracker() != null
-                && data.peekVerticalVelocity(move.yDistance, 0, Integer.MAX_VALUE) != null) {
             move.maceFallHistoryBoundary = true;
             return false;
         }

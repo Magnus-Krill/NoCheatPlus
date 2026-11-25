@@ -203,6 +203,25 @@ public class TestMaceSmash {
     }
 
     @Test
+    public void nativeKnockbackStartsANewLegitimateMaceFallAfterASetback() {
+        moves.invalidate();
+        data.invalidMaceFall = true;
+        tick++;
+        data.nativePush.addPush(tick, 0.0, 1.2, 0.0, false, NativePushTracker.MAX_WINDOW);
+
+        assertFalse("A fresh server knockback must clear stale forged-dive state", move(-0.5));
+        assertFalse("The accepted knockback begins a new fall window", data.invalidMaceFall);
+    }
+
+    @Test
+    public void forgedDiveRemainsBlockedWhenSetbackReducedFallDistance() {
+        data.invalidMaceFall = true;
+        when(player.getFallDistance()).thenReturn(0.5f);
+
+        assertTrue("The explicit forged-dive marker must not depend on residual fall distance", smash());
+    }
+
+    @Test
     public void groundStartedFakeMaceDiveRemainsInvalidAfterGroundExemptMove() {
         moves.invalidate();
         y = 92.0;

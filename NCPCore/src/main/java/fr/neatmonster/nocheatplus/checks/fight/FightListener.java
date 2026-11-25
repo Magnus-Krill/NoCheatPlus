@@ -814,8 +814,7 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
     }
 
     static boolean isInvalidMaceSmash(final Player player, final IPlayerData pData) {
-        if (player.getFallDistance() <= 1.5f
-                || Bridge1_9.isGliding(player) || player.isInsideVehicle()
+        if (Bridge1_9.isGliding(player) || player.isInsideVehicle()
                 || !pData.isCheckActive(CheckType.FIGHT, player)
                 || !pData.isCheckActive(CheckType.MOVING_CREATIVEFLY, player)
                 || pData.hasPermission(Permissions.MOVING_ELYTRAFLY, player)) return false;
