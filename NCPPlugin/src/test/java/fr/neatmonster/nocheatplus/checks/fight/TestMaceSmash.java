@@ -82,6 +82,7 @@ public class TestMaceSmash {
     public void quietteeOccamChainAndHoverDivesCannotGainSmashDamage() {
         for (final double firstDip : new double[] {-1.0, -1.5, -1.75, -0.6}) {
             moves.invalidate();
+            data.invalidMaceFall = false;
             assertFalse(move(0));
             assertTrue("Initial fake dive " + firstDip, move(firstDip));
             // Occam banks distance, then makes a smaller strike dip. Chain can send both in one tick.
