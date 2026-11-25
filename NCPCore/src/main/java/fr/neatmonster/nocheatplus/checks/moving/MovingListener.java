@@ -1991,7 +1991,7 @@ catch (java.lang.Throwable thr) {}
 
     private static boolean isAirborneElytraToggle(final Player player, final PlayerMoveData thisMove,
                                                   final PlayerMoveData lastMove) {
-        return lastMove.modelFlying != null
+        return lastMove.toIsValid && lastMove.modelFlying != null
                 && MovingConfig.ID_JETPACK_ELYTRA.equals(lastMove.modelFlying.getId())
                 && Bridge1_9.isWearingUsableElytra(player)
                 && !thisMove.touchedGround && !thisMove.from.onGroundOrResetCond
