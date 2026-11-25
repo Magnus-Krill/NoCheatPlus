@@ -1187,6 +1187,7 @@ catch (java.lang.Throwable thr) {}
         ///////////////////////////////////////////////
         // TODO: Rework to generic (?) queued velocity entries: activation + invalidation
         final int tick = TickTask.getTick();
+        thisMove.movementTick = tick;
         data.velocityTick(tick - cc.velocityActivationTicks);
 
 
@@ -1598,6 +1599,7 @@ catch (java.lang.Throwable thr) {}
             // 3: Finish processing the current move, move it to past ones
             // TODO: More simple: UUID keys or a data flag instead?
             if (processingEvents.containsKey(playerName)) {
+                thisMove.invalidMaceFall = MovingUtil.isInvalidMaceFall(player, data);
                 data.playerMoves.finishCurrentMove();
             }
             // Teleport during violation processing, just invalidate thisMove.
@@ -1605,6 +1607,8 @@ catch (java.lang.Throwable thr) {}
             // Increase time since set back.
             data.timeSinceSetBack ++;
             data.updateElytraRelightRecovery(thisMove, tick);
+            data.updateElytraToggleHandoffRecovery(thisMove.touchedGround
+                    || thisMove.from.onGroundOrResetCond || thisMove.to.onGroundOrResetCond, tick);
             return false;
         }
         // A check has requested a new to-location.
@@ -1943,11 +1947,18 @@ catch (java.lang.Throwable thr) {}
 
         final PlayerMoveData lastMove = data.playerMoves.getFirstPastMove();
         final PlayerMoveData thisMove = data.playerMoves.getCurrentMove();
-        // SurvivalFly validates the glide coast without queuing velocity for toggles.
-        if (isAirborneElytraToggle(player, thisMove, lastMove)) {
+        final boolean airborneToggle = isAirborneElytraToggle(player, thisMove, lastMove);
+        data.updateElytraToggleHandoffRecovery(thisMove.touchedGround
+                || thisMove.from.onGroundOrResetCond || thisMove.to.onGroundOrResetCond, tick);
+        // Only an accepted, genuinely downward dive supplies handoff momentum. A second toggle
+        // cannot renew it until ground/reset or the 20-tick recovery window has elapsed.
+        if (airborneToggle && (data.elytraToggleHandoffTick >= 0 || lastMove.invalidMaceFall
+                || thisMove.maceFallHistoryBoundary || lastMove.yDistance >= -0.125
+                || MovingUtil.isInvalidMaceFall(player, data))) {
             if (debug) debug(player, "Glide toggle: keep existing velocity.");
             return;
         }
+        if (airborneToggle) data.elytraToggleHandoffTick = tick;
         final double amount = guessVelocityAmount(player, thisMove, lastMove, data, cc);
         data.clearActiveHorVel(); // Clear active velocity due to adding actual speed here.
         data.bunnyhopDelay = 0; // Remove bunny hop due to add velocity 
@@ -1980,7 +1991,7 @@ catch (java.lang.Throwable thr) {}
 
     private static boolean isAirborneElytraToggle(final Player player, final PlayerMoveData thisMove,
                                                   final PlayerMoveData lastMove) {
-        return lastMove.toIsValid && lastMove.modelFlying != null
+        return lastMove.modelFlying != null
                 && MovingConfig.ID_JETPACK_ELYTRA.equals(lastMove.modelFlying.getId())
                 && Bridge1_9.isWearingUsableElytra(player)
                 && !thisMove.touchedGround && !thisMove.from.onGroundOrResetCond
