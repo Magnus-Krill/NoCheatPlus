@@ -70,8 +70,36 @@ public class MovingUtil {
         final PlayerMoveData move = data.playerMoves.getCurrentMove();
         final PlayerMoveData last = data.playerMoves.getFirstPastMove();
         if (player.isFlying()) {
+            data.invalidMaceFall = false;
             move.maceFallHistoryBoundary = true;
             return false;
+        }
+        if (move.touchedGround && !move.touchedGroundWorkaround
+                || move.from.extraPropertiesValid && move.from.onGroundOrResetCond
+                || move.to.extraPropertiesValid && move.to.onGroundOrResetCond) {
+            data.invalidMaceFall = false;
+        }
+        if (move.verVelUsed != null || data.fireworksBoostDuration > 0 || player.isRiptiding()) {
+            data.invalidMaceFall = false;
+            move.maceFallHistoryBoundary = true;
+            return false;
+        }
+        final int impulseAge = data.nativePush == null ? -1 : player.getTicksLived() - data.nativePush.getLastImpulseTick();
+        if (impulseAge >= 0 && impulseAge <= NativePushTracker.MAX_WINDOW) {
+            data.invalidMaceFall = false;
+            move.maceFallHistoryBoundary = true;
+            return false;
+        }
+        if (data.getVerticalVelocityTracker() != null
+                && data.peekVerticalVelocity(move.yDistance, 0, Integer.MAX_VALUE) != null) {
+            data.invalidMaceFall = false;
+            move.maceFallHistoryBoundary = true;
+            return false;
+        }
+        // Setbacks invalidate the move trace, but must not make the same attack valid on retry.
+        if (data.invalidMaceFall) {
+            move.invalidMaceFall = true;
+            return true;
         }
         if (!move.toIsValid || !last.toIsValid
                 || !move.from.getWorldName().equals(last.to.getWorldName())
@@ -82,21 +110,7 @@ public class MovingUtil {
             return false;
         }
         // Return hops and assumed ground contact must not erase a forged dive.
-        if (last.invalidMaceFall) return true;
-        if (move.verVelUsed != null || data.fireworksBoostDuration > 0 || player.isRiptiding()) {
-            move.maceFallHistoryBoundary = true;
-            return false;
-        }
-        final int impulseAge = data.nativePush == null ? -1 : player.getTicksLived() - data.nativePush.getLastImpulseTick();
-        if (impulseAge >= 0 && impulseAge <= NativePushTracker.MAX_WINDOW) {
-            move.maceFallHistoryBoundary = true;
-            return false;
-        }
-        if (data.getVerticalVelocityTracker() != null
-                && data.peekVerticalVelocity(move.yDistance, 0, Integer.MAX_VALUE) != null) {
-            move.maceFallHistoryBoundary = true;
-            return false;
-        }
+        if (last.invalidMaceFall) return markInvalidMaceFall(move, data);
         final double naturalLowest = (Math.min(0.0, last.yDistance) - Magic.GRAVITY_MAX)
                 * Magic.FRICTION_MEDIUM_ELYTRA_AIR;
         final double nativeVelocity = player.getVelocity().getY();
@@ -105,7 +119,7 @@ public class MovingUtil {
             // Start the next history window here rather than treating it as a forged fall.
             move.maceFallHistoryBoundary = true;
         }
-        if (!move.maceFallHistoryBoundary && isInvalidRecentVerticalMaceFall(move, data)) return true;
+        if (!move.maceFallHistoryBoundary && isInvalidRecentVerticalMaceFall(move, data)) return markInvalidMaceFall(move, data);
         if (move.yDistance > 0.0) return false;
         if (move.modelFlying == null || !MovingConfig.ID_JETPACK_ELYTRA.equals(move.modelFlying.getId())
                 || move.multiMoveCount != 0 || last.multiMoveCount != 0) return false;
@@ -115,7 +129,13 @@ public class MovingUtil {
         // Native downward knockback can precede its first accepted client move.
         lowest = Math.min(lowest, nativeVelocity);
         // Lag queues packets individually; only sub-threshold movement can accumulate without an event.
-        return move.yDistance < lowest - 0.125;
+        return move.yDistance < lowest - 0.125 && markInvalidMaceFall(move, data);
+    }
+
+    private static boolean markInvalidMaceFall(final PlayerMoveData move, final MovingData data) {
+        data.invalidMaceFall = true;
+        move.invalidMaceFall = true;
+        return true;
     }
 
     /**

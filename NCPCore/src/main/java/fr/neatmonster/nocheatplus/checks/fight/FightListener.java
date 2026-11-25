@@ -819,8 +819,9 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
                 || !pData.isCheckActive(CheckType.FIGHT, player)
                 || !pData.isCheckActive(CheckType.MOVING_CREATIVEFLY, player)
                 || pData.hasPermission(Permissions.MOVING_ELYTRAFLY, player)) return false;
-        final PlayerMoveData last = pData.getGenericInstance(MovingData.class).playerMoves.getFirstPastMove();
-        return last.toIsValid && last.invalidMaceFall;
+        final MovingData data = pData.getGenericInstance(MovingData.class);
+        final PlayerMoveData last = data.playerMoves.getFirstPastMove();
+        return data.invalidMaceFall || last.toIsValid && last.invalidMaceFall;
     }
 
     /**

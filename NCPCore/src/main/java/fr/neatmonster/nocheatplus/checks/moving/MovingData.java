@@ -164,6 +164,9 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
     public int noSlowHop = 0;
 
     // *----------Move / Vehicle move tracking----------*
+    /** Invalid Elytra mace-fall evidence retained when a setback clears the short move trace. */
+    public boolean invalidMaceFall;
+    private boolean preserveInvalidMaceFallOnPositionReset;
     /** Keep track of currently processed (if) and past moves for player moving. Stored moves can be altered by modifying the int. */
     public final MoveTrace <PlayerMoveData> playerMoves = new MoveTrace<>(PlayerMoveData::new, 16); //+ currentmove = 17. For keeping track of moves influenced by ice friction and such, perhaps it's too much... The 6 extra past moves are for bunnyhop on ice with jump boost.
     /** Keep track of currently processed (if) and past moves for vehicle moving. Stored moves can be altered by modifying the int. */
@@ -550,6 +553,7 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
      * @param setBack
      */
     public void onSetBack(final PlayerLocation setBack) {
+        preserveInvalidMaceFallOnPositionReset = invalidMaceFall;
         // A correction must not keep residual glide credit.
         ElytraResidual.end(elytraResidual);
         clearElytraToggleHandoff();
@@ -759,6 +763,8 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
      * Invalidate all past moves data (player).
      */
     private void resetPlayerPositions() {
+        if (!preserveInvalidMaceFallOnPositionReset) invalidMaceFall = false;
+        preserveInvalidMaceFallOnPositionReset = false;
         // Every reset of the player's move history (teleport, set back, vehicle, join)
         // also ends residual glide credit; its last move no longer applies.
         ElytraResidual.end(elytraResidual);

@@ -184,6 +184,24 @@ public class TestMaceSmash {
     }
 
     @Test
+    public void repeatedForgedDivesStayCanceledAcrossSetbackHistoryResets() {
+        moves.invalidate();
+        y = 100.0;
+        tick = 100;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            if (attempt > 0) {
+                // A server correction invalidates the ring buffer before the paired retry.
+                moves.invalidate();
+                assertTrue("Forged dive retry " + attempt + " remains blocked after correction", smash());
+            }
+            move(0);
+            assertTrue("Forged dive " + attempt, move(-1.0));
+            assertTrue("Forged smash " + attempt, smash());
+            assertTrue("Setback retry " + attempt + " remains blocked", data.invalidMaceFall);
+        }
+    }
+
+    @Test
     public void groundStartedFakeMaceDiveRemainsInvalidAfterGroundExemptMove() {
         moves.invalidate();
         y = 92.0;
@@ -409,14 +427,14 @@ public class TestMaceSmash {
     }
 
     @Test
-    public void waitingDoesNotEraseEvidenceButPositionResetsDo() {
+    public void waitingAndTraceInvalidationDoNotEraseEvidenceButGroundResetsDo() {
         move(0);
         move(-1.5);
         tick += 21;
         assertTrue(smash());
         assertTrue(accept(prepare(0, 21, elytra)));
         moves.invalidate();
-        assertFalse(smash());
+        assertTrue(smash());
         final PlayerMoveData reused = new PlayerMoveData();
         reused.invalidMaceFall = true;
         reused.set(moves.getFirstPastMove().to);
