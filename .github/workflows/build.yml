@@ -11,6 +11,8 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     if: "github.actor != 'dependabot[bot]'"
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@main
       - name: Set up JDK 25
@@ -22,12 +24,23 @@ jobs:
       - name: Build NoCheatPlus
         run: mvn clean package -P nonfree_build -P all
 
+      # Replaces the rolling "ncp" prerelease and its tag on every push to master,
+      # like action-automatic-releases did on GitHub, through the Forgejo API.
       - name: Upload NoCheatPlus
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: marvinpinto/action-automatic-releases@master
-        with:
-          title: "NoCheatPlus"
-          automatic_release_tag: "ncp"
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          files: "target/*.jar"
-          prerelease: true
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          auth=(-H "Authorization: token $TOKEN")
+          id=$(curl -fsS "${auth[@]}" "$API/releases/tags/ncp" | jq -r .id) || id=""
+          if [ -n "$id" ]; then curl -fsS -X DELETE "${auth[@]}" "$API/releases/$id"; fi
+          curl -sS -o /dev/null -X DELETE "${auth[@]}" "$API/tags/ncp"
+          id=$(curl -fsS "${auth[@]}" -H "Content-Type: application/json" \
+            -d "{\"tag_name\":\"ncp\",\"target_commitish\":\"$SHA\",\"name\":\"NoCheatPlus\",\"prerelease\":true}" \
+            "$API/releases" | jq -r .id)
+          for jar in target/*.jar; do
+            curl -fsS "${auth[@]}" -F "attachment=@$jar" "$API/releases/$id/assets?name=$(basename "$jar")" > /dev/null
+          done
