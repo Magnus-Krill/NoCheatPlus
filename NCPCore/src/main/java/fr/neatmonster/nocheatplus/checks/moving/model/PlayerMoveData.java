@@ -109,6 +109,9 @@ public class PlayerMoveData extends MoveData {
     /** This move is a valid starting point, but must not be included in earlier fall evidence. */
     public boolean maceFallHistoryBoundary;
 
+    /** A native push's vertical shape matched this movement in SurvivalFly. */
+    public boolean nativePushAccepted;
+
     @Override
     protected void resetBase() {
         // Properties of the player.
@@ -128,6 +131,7 @@ public class PlayerMoveData extends MoveData {
         //flyCheck = null;
         //modelFlying = null;
         multiMoveCount = 0;
+        nativePushAccepted = false;
         verVelUsed = null;
         invalidMaceFall = false;
         movementTick = -1;

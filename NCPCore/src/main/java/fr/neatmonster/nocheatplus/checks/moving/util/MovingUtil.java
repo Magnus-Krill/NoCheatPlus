@@ -36,7 +36,6 @@ import fr.neatmonster.nocheatplus.checks.moving.model.PlayerMoveData;
 import fr.neatmonster.nocheatplus.checks.moving.model.PlayerMoveInfo;
 import fr.neatmonster.nocheatplus.checks.moving.player.PlayerSetBackMethod;
 import fr.neatmonster.nocheatplus.checks.moving.player.NoFall;
-import fr.neatmonster.nocheatplus.checks.moving.velocity.NativePushTracker;
 import fr.neatmonster.nocheatplus.checks.net.NetData;
 import fr.neatmonster.nocheatplus.checks.net.model.CountableLocation;
 import fr.neatmonster.nocheatplus.compat.Bridge1_13;
@@ -79,10 +78,9 @@ public class MovingUtil {
                 || move.to.extraPropertiesValid && move.to.onGroundOrResetCond) {
             data.invalidMaceFall = false;
         }
-        final int impulseAge = data.nativePush == null ? -1 : player.getTicksLived() - data.nativePush.getLastImpulseTick();
-        if (impulseAge >= 0 && impulseAge <= NativePushTracker.MAX_WINDOW) {
-            // A fresh server-accepted impulse starts a legitimate new descent, even if a prior
-            // correction left a forged-dive latch behind.
+        if (move.nativePushAccepted) {
+            // Only the matching native-push movement can start a new fall window. The impulse
+            // timestamp alone must not clear a forged-fall latch on later movements.
             data.invalidMaceFall = false;
             move.maceFallHistoryBoundary = true;
             return false;

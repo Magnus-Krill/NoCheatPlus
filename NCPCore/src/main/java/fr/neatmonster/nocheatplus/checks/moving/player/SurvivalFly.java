@@ -372,6 +372,7 @@ public class SurvivalFly extends Check {
                 pushPending ? mcAccess.getHandle().getFasterMovementAmplifier(player) : Double.NEGATIVE_INFINITY,
                 pushPending ? blockedSides(to) : 0);
         if (!Double.isNaN(nativePushY)) {
+            thisMove.nativePushAccepted = true;
             data.prependVerticalVelocity(new SimpleEntry(tick, nativePushY, 1));
             data.setFrictionJumpPhase();
             data.sfNoLowJump = true;

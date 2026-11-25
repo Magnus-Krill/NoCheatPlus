@@ -62,6 +62,7 @@ public class TestMaceSmash {
         move.yDistance = dy;
         move.movementTick = tick;
         move.maceFallHistoryBoundary = false;
+        move.nativePushAccepted = false;
         move.valid = move.toIsValid = true;
         move.modelFlying = model;
         return move;
@@ -216,8 +217,21 @@ public class TestMaceSmash {
         tick++;
         data.nativePush.addPush(tick, 0.0, 1.2, 0.0, false, NativePushTracker.MAX_WINDOW);
 
-        assertFalse("A fresh server knockback must clear stale forged-dive state", move(-0.5));
+        final PlayerMoveData acceptedPush = prepare(-0.5, 1, elytra);
+        acceptedPush.nativePushAccepted = true;
+        assertFalse("A matched native push must clear stale forged-dive state", accept(acceptedPush));
         assertFalse("The accepted knockback begins a new fall window", data.invalidMaceFall);
+    }
+
+    @Test
+    public void recentNativeImpulseAloneCannotClearForgedFallLatch() {
+        moves.invalidate();
+        data.invalidMaceFall = true;
+        tick++;
+        data.nativePush.addPush(tick, 0.0, 1.2, 0.0, false, NativePushTracker.MAX_WINDOW);
+
+        assertTrue("An unrelated move in the impulse window remains blocked", move(-0.5));
+        assertTrue("The unmatched impulse must not clear the latch", data.invalidMaceFall);
     }
 
     @Test
@@ -392,7 +406,9 @@ public class TestMaceSmash {
         tracker.set(data, push);
         move(0);
         push.addPush(tick, 0, -5, 0, false, 12);
-        assertFalse(accept(prepare(-5, 10, elytra)));
+        final PlayerMoveData matchedImpulse = prepare(-5, 10, elytra);
+        matchedImpulse.nativePushAccepted = true;
+        assertFalse(accept(matchedImpulse));
         assertFalse(smash());
     }
 
