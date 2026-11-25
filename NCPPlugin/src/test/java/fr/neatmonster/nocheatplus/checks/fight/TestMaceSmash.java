@@ -39,6 +39,9 @@ public class TestMaceSmash {
         final Field trace = MovingData.class.getField("playerMoves");
         trace.setAccessible(true);
         trace.set(data, moves);
+        final Field nativePush = MovingData.class.getField("nativePush");
+        nativePush.setAccessible(true);
+        nativePush.set(data, new NativePushTracker());
         when(player.getVelocity()).thenReturn(new Vector(0, -0.1, 0));
         when(player.getTicksLived()).thenAnswer(call -> tick);
         when(player.getFallDistance()).thenReturn(3f);
@@ -430,6 +433,8 @@ public class TestMaceSmash {
         move(0);
         move(-1.5);
         when(player.getFallDistance()).thenReturn(1.5f);
+        data.invalidMaceFall = false;
+        moves.invalidate();
         assertFalse(smash());
         when(player.getFallDistance()).thenReturn(3f);
         try (var bridge = mockStatic(Bridge1_9.class)) {
