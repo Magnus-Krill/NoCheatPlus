@@ -513,6 +513,8 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
      * Clear the data of the fly checks (not more-packets).
      */
     public void clearFlyData() {
+        invalidMaceFall = false;
+        preserveInvalidMaceFallOnPositionReset = false;
         clearElytraRelightBlock();
         clearElytraToggleHandoff();
         playerMoves.invalidate();
@@ -722,6 +724,8 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
      * Called when a player leaves the server.
      */
     public void onPlayerLeave() {
+        invalidMaceFall = false;
+        preserveInvalidMaceFallOnPositionReset = false;
         isVehicleSetBack = false;
         noFallMatchedPacketSequence = 0L;
         noFallMovePackets = 0;

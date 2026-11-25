@@ -11,6 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import fr.neatmonster.nocheatplus.checks.CheckType;
+import fr.neatmonster.nocheatplus.checks.moving.ElytraResidual;
 import fr.neatmonster.nocheatplus.checks.moving.MovingConfig;
 import fr.neatmonster.nocheatplus.checks.moving.MovingData;
 import fr.neatmonster.nocheatplus.checks.moving.magic.Magic;
@@ -18,12 +19,15 @@ import fr.neatmonster.nocheatplus.checks.moving.model.ModelFlying;
 import fr.neatmonster.nocheatplus.checks.moving.model.MoveTrace;
 import fr.neatmonster.nocheatplus.checks.moving.model.PlayerMoveData;
 import fr.neatmonster.nocheatplus.checks.moving.util.MovingUtil;
+import fr.neatmonster.nocheatplus.checks.moving.velocity.FrictionAxisVelocity;
 import fr.neatmonster.nocheatplus.checks.moving.velocity.NativePushTracker;
 import fr.neatmonster.nocheatplus.checks.moving.velocity.SimpleAxisVelocity;
 import fr.neatmonster.nocheatplus.checks.moving.velocity.SimpleEntry;
+import fr.neatmonster.nocheatplus.compat.blocks.changetracker.BlockChangeReference;
 import fr.neatmonster.nocheatplus.compat.Bridge1_9;
 import fr.neatmonster.nocheatplus.permissions.Permissions;
 import fr.neatmonster.nocheatplus.players.IPlayerData;
+import fr.neatmonster.nocheatplus.utilities.ds.count.ActionAccumulator;
 
 public class TestMaceSmash {
     private final Player player = mock(Player.class);
@@ -214,6 +218,29 @@ public class TestMaceSmash {
 
         assertFalse("A fresh server knockback must clear stale forged-dive state", move(-0.5));
         assertFalse("The accepted knockback begins a new fall window", data.invalidMaceFall);
+    }
+
+    @Test
+    public void fullMovementResetClearsInvalidMaceFallLatch() throws Exception {
+        // Mockito does not run MovingData's field initializers, so supply the collaborators
+        // that clearFlyData normally has on a live player-data instance.
+        setField("vDistAcc", new ActionAccumulator(3, 3));
+        setField("hDistAcc", new ActionAccumulator(1, 100));
+        setField("verVel", new SimpleAxisVelocity());
+        setField("horVel", new FrictionAxisVelocity());
+        setField("elytraResidual", new ElytraResidual.State());
+        setField("blockChangeRef", new BlockChangeReference());
+        data.invalidMaceFall = true;
+
+        data.clearFlyData();
+
+        assertFalse("A full movement reset must not carry forged-fall evidence into a new lifecycle", data.invalidMaceFall);
+    }
+
+    private void setField(final String name, final Object value) throws Exception {
+        final Field field = MovingData.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(data, value);
     }
 
     @Test
