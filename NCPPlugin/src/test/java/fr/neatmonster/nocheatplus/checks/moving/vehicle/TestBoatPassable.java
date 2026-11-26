@@ -83,7 +83,7 @@ public class TestBoatPassable {
         final ViolationData result = mock(ViolationData.class);
         when(result.willCancel()).thenReturn(true);
         doReturn(result).when(check).executeActions(any(ViolationData.class));
-        return check.checkBoatPassable(mock(Player.class), mock(Entity.class), info,
+        return check.checkBoat(mock(Player.class), mock(Entity.class), info,
                 data, config, mock(IPlayerData.class));
     }
 
@@ -114,7 +114,7 @@ public class TestBoatPassable {
         final VehicleEnvelope check = mock(VehicleEnvelope.class, CALLS_REAL_METHODS);
         try (var bukkit = mockStatic(Bukkit.class); var log = mockStatic(StaticLog.class)) {
             bukkit.when(Bukkit::getPluginManager).thenReturn(mock(org.bukkit.plugin.PluginManager.class));
-            assertNull(check.checkBoatPassable(player, boat, info, data, config, mock(IPlayerData.class)));
+            assertNull(check.checkBoat(player, boat, info, data, config, mock(IPlayerData.class)));
             verify(check, never()).executeActions(any(ViolationData.class));
             log.verify(() -> StaticLog.logInfo(contains("BoatPhasing LOG_ONLY")));
         }
@@ -266,7 +266,7 @@ public class TestBoatPassable {
         field.setAccessible(true);
         field.set(data, storage);
         when(info.to.isPassableBox()).thenReturn(true);
-        assertNull(check.checkBoatPassable(mock(Player.class), mock(Entity.class), info,
+        assertNull(check.checkBoat(mock(Player.class), mock(Entity.class), info,
                 data, config, mock(IPlayerData.class)));
         verify(check, never()).check(any(), any(), any(), anyBoolean(), any(), any(), any(), any());
         verify(storage).setSafeMediumEntry(info.to);

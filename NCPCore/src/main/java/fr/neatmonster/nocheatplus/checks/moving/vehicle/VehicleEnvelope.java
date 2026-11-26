@@ -180,10 +180,22 @@ public class VehicleEnvelope extends Check {
         return handleViolation(player, data, cc, violation, moveInfo);
     }
 
-    /** Boats keep their existing flight freedom; only solid block crossings are rejected. */
-    public SetBackEntry checkBoatPassable(final Player player, final Entity vehicle,
+    /** Boats keep their existing flight freedom; only vertical teleports and solid block crossings are rejected. */
+    public SetBackEntry checkBoat(final Player player, final Entity vehicle,
             final VehicleMoveInfo moveInfo, final MovingData data, final MovingConfig cc, final IPlayerData pData) {
         return ScopedValue.where(CONTEXT, new CheckContext()).call(() -> {
+            if (cc.boatVClipEnabled && isBoatVerticalClip(moveInfo.to.getY() - moveInfo.from.getY(),
+                    pastYDistance(data.vehicleMoves.getFirstPastMove()),
+                    pastYDistance(data.vehicleMoves.getSecondPastMove()), cc.boatVClipMaxVertical)) {
+                CONTEXT.get().tags.add("entity." + vehicle.getType());
+                CONTEXT.get().tags.add("boat_vclip");
+                if (pData.isDebugActive(type)) debug(player, "Boat moved further vertically than flight or physics allow.");
+                final SetBackEntry fallback = handleViolation(player, data, cc, true, moveInfo);
+                final RichEntityLocation from = moveInfo.from;
+                return fallback == null ? null : new SetBackEntry().set(from.getWorldName(), from.getX(), from.getY(),
+                        from.getZ(), moveInfo.to.getYaw(), moveInfo.to.getPitch(), fallback.getTime(), fallback.getMsTime());
+            }
+            if (!cc.boatPhasingEnabled) return null;
             final boolean blocked = isBoatMoveBlocked(moveInfo.from, moveInfo.to);
             if (!cc.boatPhasingEnabled) return null;
             if (blocked) {
@@ -201,6 +213,25 @@ public class VehicleEnvelope extends Check {
             final SetBackEntry fallback = handleViolation(player, data, cc, blocked, moveInfo);
             return blocked && fallback != null ? nearestBoatSetBack(moveInfo.from, moveInfo.to, fallback) : fallback;
         });
+    }
+
+    private static double pastYDistance(final VehicleMoveData move) {
+        return move.valid && move.toIsValid ? move.yDistance : 0.0;
+    }
+
+    /**
+     * A vclip moves further vertically than BoatFly (maxVertical per move), boat gravity or a slime
+     * bounce can. Past y distances are 0.0 when unknown.
+     */
+    static boolean isBoatVerticalClip(final double yDistance, final double lastY, final double secondLastY,
+            final double maxVertical) {
+        if (yDistance > maxVertical) {
+            // A bounce returns at most the preceding fall speed (the landing move itself may be short),
+            // and ascending faster than BoatFly must decay like gravity.
+            return yDistance > Math.max(-Math.min(lastY, secondLastY), lastY - MagicVehicle.boatVClipAscendDecay);
+        }
+        // Falling faster than BoatFly must build up by gravity from the last move.
+        return yDistance < -maxVertical && -yDistance > -lastY + MagicVehicle.boatVClipDescendGain;
     }
 
     private static void logBoatPhasing(final Player player, final VehicleMoveInfo moveInfo) {

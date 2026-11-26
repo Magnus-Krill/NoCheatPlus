@@ -49,6 +49,9 @@ public class MagicVehicle {
     /** The speed up to which gravity mechanics roughly work. */
     public static final double boatVerticalFallTarget = 3.7;
     public static final double boatMaxBackToSurfaceAscend = 3.25;
+    /** Boat gravity is 0.04 per tick; these bound how fast a vertical speed above BoatFly may change. */
+    public static final double boatVClipDescendGain = 0.05;
+    public static final double boatVClipAscendDecay = 0.03;
 
     /** Max ascending in-air jump phase. */
     public static final int maxJumpPhaseAscend = 8;

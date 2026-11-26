@@ -766,6 +766,9 @@ public abstract class ConfPaths {
     private static final String MOVING_VEHICLE_BOATPHASING                  = MOVING_VEHICLE + "boatphasing.";
     public static final String  MOVING_VEHICLE_BOATPHASING_ACTIVE           = MOVING_VEHICLE_BOATPHASING + SUB_ACTIVE;
     public static final String  MOVING_VEHICLE_BOATPHASING_MODE             = MOVING_VEHICLE_BOATPHASING + "mode";
+    private static final String MOVING_VEHICLE_BOATVCLIP                    = MOVING_VEHICLE + "boatvclip.";
+    public static final String  MOVING_VEHICLE_BOATVCLIP_ACTIVE             = MOVING_VEHICLE_BOATVCLIP + SUB_ACTIVE;
+    public static final String  MOVING_VEHICLE_BOATVCLIP_MAXVERTICAL        = MOVING_VEHICLE_BOATVCLIP + "maxvertical";
 
     private static final String MOVING_MESSAGE                              = MOVING + "message.";
     public static final  String MOVING_MESSAGE_ILLEGALPLAYERMOVE            = MOVING_MESSAGE + "illegalplayermove";

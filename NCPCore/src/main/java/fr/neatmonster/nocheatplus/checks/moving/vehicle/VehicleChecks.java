@@ -542,10 +542,11 @@ public class VehicleChecks extends CheckListener {
             ensureSetBack(player, thisMove, data, pData);
         }
 
-        // Boat flight is allowed here; only entering solid blocks is checked.
+        // Boat flight is allowed here; only vertical teleports and entering solid blocks are checked.
         final boolean boat = MaterialUtil.isBoat(vehicleType);
-        if (boat && cc.boatPhasingEnabled && pData.isCheckActive(CheckType.MOVING_VEHICLE_ENVELOPE, player)) {
-            newTo = vehicleEnvelope.checkBoatPassable(player, vehicle, moveInfo, data, cc, pData);
+        if (boat && (cc.boatPhasingEnabled || cc.boatVClipEnabled)
+                && pData.isCheckActive(CheckType.MOVING_VEHICLE_ENVELOPE, player)) {
+            newTo = vehicleEnvelope.checkBoat(player, vehicle, moveInfo, data, cc, pData);
         }
 
         // Moving envelope check(s).

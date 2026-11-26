@@ -192,6 +192,8 @@ public class MovingConfig extends ACheckConfig {
     public final ActionList vehicleEnvelopeActions;
     public final boolean boatPhasingEnabled;
     public final BoatPhasingMode boatPhasingMode;
+    public final boolean boatVClipEnabled;
+    public final double boatVClipMaxVertical;
 
     // Trace
     public final int traceMaxAge;
@@ -359,6 +361,8 @@ public class MovingConfig extends ACheckConfig {
         vehicleEnvelopeActions = config.getOptimizedActionList(ConfPaths.MOVING_VEHICLE_ENVELOPE_ACTIONS, Permissions.MOVING_VEHICLE_ENVELOPE);
         boatPhasingEnabled = config.getBoolean(ConfPaths.MOVING_VEHICLE_BOATPHASING_ACTIVE, true);
         boatPhasingMode = BoatPhasingMode.parse(config.getString(ConfPaths.MOVING_VEHICLE_BOATPHASING_MODE, "LOG_ONLY"));
+        boatVClipEnabled = config.getBoolean(ConfPaths.MOVING_VEHICLE_BOATVCLIP_ACTIVE, true);
+        boatVClipMaxVertical = config.getDouble(ConfPaths.MOVING_VEHICLE_BOATVCLIP_MAXVERTICAL, 1.0);
         // Ignored vehicle types (ignore mostly, no checks run).
         List<String> types;
         if (config.get(ConfPaths.MOVING_VEHICLE_IGNOREDVEHICLES) == null) { // Hidden setting for now.
