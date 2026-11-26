@@ -113,11 +113,12 @@ public class MovingUtil {
         final double naturalLowest = (Math.min(0.0, last.yDistance) - Magic.GRAVITY_MAX)
                 * Magic.FRICTION_MEDIUM_ELYTRA_AIR;
         final double nativeVelocity = player.getVelocity().getY();
-        if (nativeVelocity < naturalLowest - 0.125 || nativeVelocity > naturalLowest + 0.125) {
-            // A server-reported velocity that departs from the accepted gravity trajectory in
-            // either direction (including upward explosion/knockback) starts a new fall window.
-            // The current move still gets checked against the server velocity below; only older
-            // movement is prevented from being accumulated across this external impulse.
+        if (nativeVelocity < naturalLowest - 0.125
+                || nativeVelocity > 0.125 && move.yDistance >= -0.125) {
+            // A server-reported downward impulse, or an accepted upward impulse movement
+            // (including explosion/knockback) starts a new fall window. The current move still
+            // gets checked against the server velocity below; only older movement is prevented
+            // from being accumulated across this external impulse.
             move.maceFallHistoryBoundary = true;
         }
         if (!move.maceFallHistoryBoundary && isInvalidRecentVerticalMaceFall(move, data)) return markInvalidMaceFall(move, data);
