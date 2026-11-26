@@ -483,6 +483,10 @@ public class TestMaceSmash {
         try (var bridge = mockStatic(Bridge1_9.class)) {
             bridge.when(() -> Bridge1_9.isGliding(player)).thenReturn(true);
             assertFalse(FightListener.isInvalidMaceSmash(player, pData));
+            data.invalidMaceFall = true;
+            assertTrue("A flagged forged descent cannot bypass the guard during glide-off lag",
+                    FightListener.isInvalidMaceSmash(player, pData));
+            data.invalidMaceFall = false;
         }
         when(pData.isCheckActive(CheckType.FIGHT, player)).thenReturn(false);
         assertFalse(smash());

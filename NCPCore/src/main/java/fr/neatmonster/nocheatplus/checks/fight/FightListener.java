@@ -704,8 +704,21 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
             // Mace and spear damage scale with the attacker's movement: don't let a move that got set back (e.g. elytra vclip) land.
             // Swords and crystals are not affected.
             final Material weaponType = getMovementWeapon(player);
-            if (damageCause == DamageCause.ENTITY_ATTACK && weaponType == BridgeMaterial.MACE
-                    && isInvalidMaceSmash(player, attackerPData)) {
+            final boolean maceAttack = damageCause == DamageCause.ENTITY_ATTACK && weaponType == BridgeMaterial.MACE;
+            final boolean invalidMaceSmash = maceAttack && isInvalidMaceSmash(player, attackerPData);
+            if (maceAttack && attackerPData.isDebugActive(checkType)) {
+                final MovingData movingData = attackerPData.getGenericInstance(MovingData.class);
+                final PlayerMoveData lastMove = movingData.playerMoves.getFirstPastMove();
+                debug(player, "MACE_FALL gate=" + (invalidMaceSmash ? "cancel" : "allow")
+                        + " serverFallDistance=" + player.getFallDistance()
+                        + " lastAcceptedDy=" + (lastMove.toIsValid ? lastMove.yDistance : "unknown")
+                        + " lastMoveInvalid=" + (lastMove.toIsValid && lastMove.invalidMaceFall)
+                        + " latch=" + movingData.invalidMaceFall
+                        + " gliding=" + Bridge1_9.isGliding(player)
+                        + " serverVelocityY=" + player.getVelocity().getY()
+                        + " branch=fall-evidence");
+            }
+            if (invalidMaceSmash) {
                 if (attackerPData.isDebugActive(checkType)) {
                     debug(player, "Prevent mace smash damage, due to an impossible glide dive.");
                 }
@@ -814,7 +827,7 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
     }
 
     static boolean isInvalidMaceSmash(final Player player, final IPlayerData pData) {
-        if (Bridge1_9.isGliding(player) || player.isInsideVehicle()
+        if (player.isInsideVehicle()
                 || !pData.isCheckActive(CheckType.FIGHT, player)
                 || !pData.isCheckActive(CheckType.MOVING_CREATIVEFLY, player)
                 || pData.hasPermission(Permissions.MOVING_ELYTRAFLY, player)) return false;
