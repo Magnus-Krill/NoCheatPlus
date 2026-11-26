@@ -820,7 +820,10 @@ public class MovingListener extends CheckListener implements TickListener, IRemo
         if (player.isInsideVehicle()) {
             // No full processing for players in vehicles.
 try {
+            data.boatVClipMove = false;
             newTo = vehicleChecks.onPlayerMoveVehicle(player, from, to, data, pData);
+            // Cancelling makes the server skip the passenger's known movement, which projectiles inherit.
+            if (data.boatVClipMove) event.setCancelled(true);
 }
 catch (java.lang.Throwable thr) {}
             earlyReturn = true;

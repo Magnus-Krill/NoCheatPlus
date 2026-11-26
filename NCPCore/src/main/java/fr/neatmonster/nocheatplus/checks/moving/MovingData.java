@@ -127,6 +127,8 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
     public long timeVehicletoss = 0;
     /** Used as a workaround for boats leaving ice while still having velocity from ice */
     public int boatIceVelocityTicks = 0;
+    /** Set when the current passenger move was rejected as a boat vclip. */
+    public boolean boatVClipMove = false;
     public long timeCamelDash = 0;
     /** Temporary snow fix flag */
     // TODO: remove.

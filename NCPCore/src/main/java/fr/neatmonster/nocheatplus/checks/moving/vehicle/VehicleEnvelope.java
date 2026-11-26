@@ -192,6 +192,7 @@ public class VehicleEnvelope extends Check {
                 if (pData.isDebugActive(type)) debug(player, "Boat moved further vertically than flight or physics allow.");
                 final SetBackEntry fallback = handleViolation(player, data, cc, true, moveInfo);
                 final RichEntityLocation from = moveInfo.from;
+                data.boatVClipMove = fallback != null;
                 return fallback == null ? null : new SetBackEntry().set(from.getWorldName(), from.getX(), from.getY(),
                         from.getZ(), moveInfo.to.getYaw(), moveInfo.to.getPitch(), fallback.getTime(), fallback.getMsTime());
             }

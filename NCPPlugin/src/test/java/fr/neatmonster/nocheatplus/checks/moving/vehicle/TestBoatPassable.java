@@ -273,6 +273,49 @@ public class TestBoatPassable {
     }
 
     @Test
+    public void verticalClipReturnsToTheAcceptedPositionAndCancelsThePassengerMove() throws Exception {
+        final RichEntityLocation from = at(0.5, 70, 0.5);
+        when(from.getWorldName()).thenReturn("world");
+        final RichEntityLocation to = at(0.5, 60, 0.5);
+        final VehicleMoveInfo info = mock(VehicleMoveInfo.class);
+        for (final String end : new String[]{"from", "to"}) {
+            final var field = MoveInfo.class.getField(end);
+            field.setAccessible(true);
+            field.set(info, end.equals("from") ? from : to);
+        }
+        final MovingData data = mock(MovingData.class);
+        final var moves = MovingData.class.getField("vehicleMoves");
+        moves.setAccessible(true);
+        moves.set(data, new fr.neatmonster.nocheatplus.checks.moving.model.MoveTrace<>(
+                fr.neatmonster.nocheatplus.checks.moving.model.VehicleMoveData::new, 2));
+        final DefaultSetBackStorage storage = mock(DefaultSetBackStorage.class);
+        when(storage.getValidSafeMediumEntry()).thenReturn(new SetBackEntry().set("world", 9, 9, 9, 0f, 0f, 1, 2L));
+        final var storageField = MovingData.class.getField("vehicleSetBacks");
+        storageField.setAccessible(true);
+        storageField.set(data, storage);
+        final MovingConfig config = mock(MovingConfig.class);
+        final ActionList actions = mock(ActionList.class);
+        doReturn(new Action[0]).when(actions).getActions(anyDouble());
+        for (final Object[] value : new Object[][]{{"vehicleEnvelopeActions", actions},
+                {"boatVClipEnabled", true}, {"boatVClipMaxVertical", 1.0}}) {
+            final var field = MovingConfig.class.getField((String) value[0]);
+            field.setAccessible(true);
+            field.set(config, value[1]);
+        }
+        final Entity boat = mock(Entity.class);
+        when(boat.getType()).thenReturn(org.bukkit.entity.EntityType.BOAT);
+        final VehicleEnvelope check = mock(VehicleEnvelope.class, CALLS_REAL_METHODS);
+        final ViolationData result = mock(ViolationData.class);
+        when(result.willCancel()).thenReturn(true);
+        doReturn(result).when(check).executeActions(any(ViolationData.class));
+        final SetBackEntry correction = check.checkBoat(mock(Player.class), boat, info, data, config,
+                mock(IPlayerData.class));
+        assertEquals(70.0, correction.getY(), 0.0);
+        assertTrue(data.boatVClipMove);
+        verify(storage, never()).setSafeMediumEntry(any(RichEntityLocation.class));
+    }
+
+    @Test
     public void existingOverlapCanBeEscapedAndRotationIsIgnored() {
         blocks.set(0, 1, 0, Material.STONE);
         assertFalse(blocked(0.5, 1, 0.5, 2.5, 1, 0.5));
