@@ -184,6 +184,7 @@ public class VehicleEnvelope extends Check {
     public SetBackEntry checkBoat(final Player player, final Entity vehicle,
             final VehicleMoveInfo moveInfo, final MovingData data, final MovingConfig cc, final IPlayerData pData) {
         return ScopedValue.where(CONTEXT, new CheckContext()).call(() -> {
+            // Toggle: checks.moving.vehicle.boatvclip.active (limit: boatvclip.maxvertical).
             if (cc.boatVClipEnabled && isBoatVerticalClip(moveInfo.to.getY() - moveInfo.from.getY(),
                     pastYDistance(data.vehicleMoves.getFirstPastMove()),
                     pastYDistance(data.vehicleMoves.getSecondPastMove()), cc.boatVClipMaxVertical)) {

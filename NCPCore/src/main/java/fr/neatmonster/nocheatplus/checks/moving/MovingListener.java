@@ -823,6 +823,7 @@ try {
             data.boatVClipMove = false;
             newTo = vehicleChecks.onPlayerMoveVehicle(player, from, to, data, pData);
             // Cancelling makes the server skip the passenger's known movement, which projectiles inherit.
+            // Toggle: checks.moving.vehicle.boatvclip.active.
             if (data.boatVClipMove) event.setCancelled(true);
 }
 catch (java.lang.Throwable thr) {}
