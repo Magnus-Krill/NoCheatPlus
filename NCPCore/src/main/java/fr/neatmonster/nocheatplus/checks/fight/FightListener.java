@@ -18,6 +18,7 @@ import java.util.Iterator;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Bukkit;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -143,6 +144,37 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
 
     /* Debug */
     private final int idCancelDead = counters.registerKey("cancel.dead");
+
+    /** Optional lab-only trace for damage to mace harness fixtures (disabled by default). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void traceMaceHarnessDamage(final EntityDamageEvent event) {
+        if (!fr.neatmonster.nocheatplus.config.ConfigManager.getConfigFile()
+                .getBoolean("checks.fight.macesmash.debug-damage", false)) {
+            return;
+        }
+        String harnessTarget = null;
+        for (final String tag : event.getEntity().getScoreboardTags()) {
+            if (tag.startsWith("m13")) {
+                harnessTarget = tag;
+                break;
+            }
+        }
+        if (harnessTarget == null) return;
+        final String damager = event instanceof EntityDamageByEntityEvent
+                ? ((EntityDamageByEntityEvent) event).getDamager().getType().name() : "none";
+        final String damagerName = event instanceof EntityDamageByEntityEvent
+                && ((EntityDamageByEntityEvent) event).getDamager() instanceof Player
+                        ? ((Player) ((EntityDamageByEntityEvent) event).getDamager()).getName() : "none";
+        Bukkit.getLogger().info("MACE_DAMAGE atMs=" + System.currentTimeMillis()
+                + " cause=" + event.getCause().name()
+                + " targetTag=" + harnessTarget
+                + " entity=" + event.getEntity().getType().name()
+                + " damager=" + damager
+                + " damagerName=" + damagerName
+                + " base=" + event.getDamage()
+                + " final=" + event.getFinalDamage()
+                + " cancelled=" + event.isCancelled());
+    }
 
     // Assume it to stay the same all time.
     private final IGenericInstanceHandle<IBridgeCrossPlugin> crossPlugin = NCPAPIProvider.getNoCheatPlusAPI().getGenericInstanceHandle(IBridgeCrossPlugin.class);
