@@ -6,6 +6,9 @@ import static org.mockito.Mockito.*;
 import java.lang.reflect.Field;
 
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Entity;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.util.Vector;
 import org.junit.Before;
 import org.junit.Test;
@@ -83,6 +86,31 @@ public class TestMaceSmash {
     private boolean smash() {
         try (var bridge = mockStatic(Bridge1_9.class)) {
             return FightListener.isInvalidMaceSmash(player, pData);
+        }
+    }
+
+    @Test
+    public void logPreFixForgedAndKnockbackMaceHitSnapshots() {
+        moves.invalidate();
+        move(0);
+        assertTrue(move(-1.0));
+        try (var bridge = mockStatic(Bridge1_9.class)) {
+            bridge.when(() -> Bridge1_9.isGliding(player)).thenReturn(false);
+            final String forged = FightListener.maceFallDebugLine(player, data, "cancel-event");
+            System.out.println("MACE_TRACE case=forged-small-drop " + forged);
+        }
+
+        moves.invalidate();
+        data.invalidMaceFall = true;
+        tick++;
+        data.nativePush.addPush(tick, 0.0, 1.2, 0.0, false, NativePushTracker.MAX_WINDOW);
+        final PlayerMoveData acceptedPush = prepare(0.8, 1, elytra);
+        acceptedPush.nativePushAccepted = true;
+        assertFalse(accept(acceptedPush));
+        try (var bridge = mockStatic(Bridge1_9.class)) {
+            bridge.when(() -> Bridge1_9.isGliding(player)).thenReturn(false);
+            final String knockback = FightListener.maceFallDebugLine(player, data, "allow-event");
+            System.out.println("MACE_TRACE case=explosion-knockback " + knockback);
         }
     }
 
@@ -211,6 +239,17 @@ public class TestMaceSmash {
     }
 
     @Test
+    public void invalidMaceSmashSetsZeroDamageAndCancelsTheAttackEvent() {
+        final EntityDamageByEntityEvent event = new EntityDamageByEntityEvent(
+                mock(Entity.class), mock(Entity.class), DamageCause.ENTITY_ATTACK, 18.0);
+
+        FightListener.cancelInvalidMaceSmash(event);
+
+        assertTrue(event.isCancelled());
+        assertEquals(0.0, event.getDamage(), 0.0);
+    }
+
+    @Test
     public void nativeKnockbackStartsANewLegitimateMaceFallAfterASetback() {
         moves.invalidate();
         data.invalidMaceFall = true;
@@ -221,6 +260,7 @@ public class TestMaceSmash {
         acceptedPush.nativePushAccepted = true;
         assertFalse("A matched native push must clear stale forged-dive state", accept(acceptedPush));
         assertFalse("The accepted knockback begins a new fall window", data.invalidMaceFall);
+        assertFalse("A matched real knockback must leave the mace attack allowed", smash());
     }
 
     @Test

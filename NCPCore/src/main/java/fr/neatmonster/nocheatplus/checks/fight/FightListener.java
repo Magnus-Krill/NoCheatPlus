@@ -708,22 +708,15 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
             final boolean invalidMaceSmash = maceAttack && isInvalidMaceSmash(player, attackerPData);
             if (maceAttack && attackerPData.isDebugActive(checkType)) {
                 final MovingData movingData = attackerPData.getGenericInstance(MovingData.class);
-                final PlayerMoveData lastMove = movingData.playerMoves.getFirstPastMove();
-                debug(player, "MACE_FALL gate=" + (invalidMaceSmash ? "cancel" : "allow")
-                        + " serverFallDistance=" + player.getFallDistance()
-                        + " lastAcceptedDy=" + (lastMove.toIsValid ? lastMove.yDistance : "unknown")
-                        + " lastMoveInvalid=" + (lastMove.toIsValid && lastMove.invalidMaceFall)
-                        + " latch=" + movingData.invalidMaceFall
-                        + " gliding=" + Bridge1_9.isGliding(player)
-                        + " serverVelocityY=" + player.getVelocity().getY()
-                        + " branch=fall-evidence");
+                debug(player, maceFallDebugLine(player, movingData,
+                        invalidMaceSmash ? "cancel-event" : "allow-event"));
             }
             if (invalidMaceSmash) {
                 if (attackerPData.isDebugActive(checkType)) {
                     debug(player, "Prevent mace smash damage, due to an impossible glide dive.");
                 }
                 fr.neatmonster.nocheatplus.telemetry.Telemetry.setback(player, "fight-mace-invalid-fall");
-                event.setCancelled(true);
+                cancelInvalidMaceSmash(event);
                 return;
             }
             if (weaponType != null && isRecentlySetBack(player, attackerPData)) {
@@ -834,6 +827,45 @@ public class FightListener extends CheckListener implements JoinLeaveListener{
         final MovingData data = pData.getGenericInstance(MovingData.class);
         final PlayerMoveData last = data.playerMoves.getFirstPastMove();
         return data.invalidMaceFall || last.toIsValid && last.invalidMaceFall;
+    }
+
+    static void cancelInvalidMaceSmash(final EntityDamageByEntityEvent event) {
+        // Keep the result at zero even if a later event listener clears cancellation.
+        event.setDamage(0.0);
+        event.setCancelled(true);
+    }
+
+    /** Lab-only diagnostic: called only when the owner's Fight debug flag is enabled. */
+    static String maceFallDebugLine(final Player player, final MovingData data, final String action) {
+        double trackedFall = 0.0;
+        int trackedMoves = 0;
+        String boundaries = "none";
+        for (int index = 0; index < data.playerMoves.getNumberOfPastMoves(); index++) {
+            final PlayerMoveData move = data.playerMoves.getPastMove(index);
+            if (!move.toIsValid) break;
+            if (move.maceFallHistoryBoundary || move.touchedGround
+                    || move.from.extraPropertiesValid && move.from.onGroundOrResetCond
+                    || move.to.extraPropertiesValid && move.to.onGroundOrResetCond) {
+                boundaries = "move[" + index + "]";
+                break;
+            }
+            trackedFall += Math.max(0.0, -move.yDistance);
+            trackedMoves++;
+        }
+        final PlayerMoveData lastMove = data.playerMoves.getFirstPastMove();
+        final int velocityTick = data.nativePush.getLastVelocityTick();
+        final int age = velocityTick == Integer.MIN_VALUE ? -1 : player.getTicksLived() - velocityTick;
+        final String source = data.nativePush.getLastVelocitySource();
+        final String velocityEvent = velocityTick == Integer.MIN_VALUE ? "none" : source + "@" + velocityTick + "/age=" + age;
+        return "MACE_FALL serverTrackedFall=" + trackedFall + " acceptedMoves=" + trackedMoves
+                + " boundary=" + boundaries
+                + " clientClaimedFallDistance=" + player.getFallDistance()
+                + " lastAcceptedDy=" + (lastMove.toIsValid ? lastMove.yDistance : "unknown")
+                + " lastVelocityEvent=" + velocityEvent
+                + " gliding=" + Bridge1_9.isGliding(player)
+                + " guardBranch=" + (data.invalidMaceFall || lastMove.toIsValid && lastMove.invalidMaceFall
+                        ? "invalid-fall-latch" : "fall-evidence-clear")
+                + " action=" + action;
     }
 
     /**

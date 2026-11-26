@@ -87,6 +87,7 @@ public class NativePushTracker {
     private int lastMoveTick = Integer.MIN_VALUE;
     private int lastVelocityEventTick = Integer.MIN_VALUE;
     private int lastImpulseTick = Integer.MIN_VALUE;
+    private String lastVelocitySource = "none";
     private boolean takenThisMove;
     /** This move's horizontal shape (set by beginMove, used when a push is taken). */
     private double curDx, curDz, curLx, curLz, curFMin = GROUND_FRICTION, curFMax = GROUND_FRICTION;
@@ -139,6 +140,7 @@ public class NativePushTracker {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return false;
         if (x == 0.0 && y == 0.0 && z == 0.0) return false;
         lastImpulseTick = now;
+        lastVelocitySource = "explosion-knockback";
         if (Math.abs(now - lastVelocityEventTick) <= 1) {
             // Hurting explosion: the velocity event carries the server motion incl. this push.
             return false;
@@ -162,6 +164,7 @@ public class NativePushTracker {
     /** A PlayerVelocityEvent: drop native pushes of the same tick (credited by the event). */
     public void onVelocityEvent(final int now) {
         lastVelocityEventTick = now;
+        lastVelocitySource = "player-velocity-event";
         final Iterator<Push> it = pending.iterator();
         while (it.hasNext()) {
             if (Math.abs(now - it.next().tick) <= 1) it.remove();
@@ -183,6 +186,15 @@ public class NativePushTracker {
     /** Entity tick of the last native impulse (stored or not). */
     public int getLastImpulseTick() {
         return lastImpulseTick;
+    }
+
+    /** Source of the most recent tracked velocity event and its entity tick. */
+    public String getLastVelocitySource() {
+        return lastVelocitySource;
+    }
+
+    public int getLastVelocityTick() {
+        return Math.max(lastImpulseTick, lastVelocityEventTick);
     }
 
     public boolean hasPending() {
