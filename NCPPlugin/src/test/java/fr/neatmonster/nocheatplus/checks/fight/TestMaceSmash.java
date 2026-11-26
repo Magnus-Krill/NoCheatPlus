@@ -413,6 +413,19 @@ public class TestMaceSmash {
     }
 
     @Test
+    public void upwardServerImpulseStartsANewFallHistoryWindow() {
+        move(-0.4);
+        when(player.getVelocity()).thenReturn(new Vector(0, 1.2, 0));
+        final PlayerMoveData impulse = prepare(0.8, 1, elytra);
+
+        assertFalse("The accepted upward knockback move is not a forged dive", accept(impulse));
+        assertTrue("Do not compare a post-impulse fall with movement before the impulse",
+                impulse.maceFallHistoryBoundary);
+        when(player.getVelocity()).thenReturn(new Vector(0, 0.72, 0));
+        assertFalse("A legitimate fall after the upward impulse starts from its own trajectory", move(-0.1));
+    }
+
+    @Test
     public void supportedLandingsEndTheInvalidFallButAirborneAscentsDoNot() {
         move(0);
         move(-1.5);
