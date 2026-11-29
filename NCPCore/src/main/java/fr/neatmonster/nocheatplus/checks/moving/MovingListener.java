@@ -869,7 +869,7 @@ catch (java.lang.Throwable thr) {}
             earlyReturn = true;
             token = "worldchange";
         }
-        else if ((newTo = pearlLandingOnMove(player, from, to, data)) != null) {
+        else if ((newTo = pearlLandingOnMove(from, to, data)) != null) {
             // Toggle: checks.combined.enderpearl.pushout
             earlyReturn = true;
             token = "pearllanding";
@@ -2438,7 +2438,7 @@ catch (java.lang.Throwable thr) {}
             final CombinedConfig ccc = pData.getGenericInstance(CombinedConfig.class);
             // Toggle: checks.combined.enderpearl.pushout
             if (ccc.enderPearlCheck && ccc.enderPearlPushOut) {
-                final Location landing = pearlLanding(player, to, pearlCollisionBoxes(player, to));
+                final Location landing = pearlLanding(to);
                 if (landing == null) cancel = true;
                 else if (landing != to) {
                     event.setTo(landing);
@@ -2495,7 +2495,7 @@ catch (java.lang.Throwable thr) {}
         // Toggle: checks.combined.enderpearl.pushout
         if (!ccc.enderPearlCheck || !ccc.enderPearlPushOut || !pData.isCheckActive(CheckType.MOVING, player)) return;
         final Location hit = pearl.getLocation();
-        final Location landing = pearlLanding(player, hit, pearlCollisionBoxes(player, hit));
+        final Location landing = pearlLanding(hit);
         final boolean moved = landing != null && landing != hit && movePearl(pearl, landing);
         if (pData.isDebugActive(checkType)) debug(player, "Ender pearl hit: " + hit + " landing: " + landing + " moved pearl: " + moved);
         if (landing == null) {
@@ -2520,67 +2520,38 @@ catch (java.lang.Throwable thr) {}
         }
     }
 
-    private static Location pearlLandingOnMove(final Player player, final Location from, final Location to, final MovingData data) {
+    private static Location pearlLandingOnMove(final Location from, final Location to, final MovingData data) {
         final Location hit = data.pendingPearlHit;
         // No expiry: standing still at the hit point must not run out the correction.
         if (hit == null || !hit.getWorld().equals(from.getWorld()) || hit.distanceSquared(from) > 1.0E-8) return null;
         data.pendingPearlHit = null;
         // Recompute: blocks may have changed while the player stood at the hit point.
-        final Location at = pearlLanding(player, from, pearlCollisionBoxes(player, from));
+        final Location at = pearlLanding(from);
         if (at == null || at == from) return null;
         return new Location(at.getWorld(), at.getX(), at.getY(), at.getZ(), to.getYaw(), to.getPitch());
-    }
-
-    /**
-     * Native collision boxes in every column the landing box can touch. Columns
-     * that are unloaded or owned by another Folia region count as solid, so a
-     * landing next to them is moved away or dropped instead of skipping the check.
-     */
-    private static List<double[]> pearlCollisionBoxes(final Player player, final Location to) {
-        final World world = to.getWorld();
-        final double px = to.getX(), py = to.getY(), pz = to.getZ();
-        final double halfWidth = player.getWidth() / 2.0, height = player.getHeight();
-        // Extra above: the landing may start on top of a block holding the pearl (fences: 1.5).
-        final int minY = Location.locToBlock(py - height), maxY = Location.locToBlock(py + height + 2.0);
-        final List<double[]> boxes = new ArrayList<>();
-        for (int x = Location.locToBlock(px - 2.0 * halfWidth); x <= Location.locToBlock(px + 2.0 * halfWidth); x++) {
-            for (int z = Location.locToBlock(pz - 2.0 * halfWidth); z <= Location.locToBlock(pz + 2.0 * halfWidth); z++) {
-                final List<double[]> column = new ArrayList<>();
-                try {
-                    if (world.isChunkLoaded(x >> 4, z >> 4) && Folia.isOwnedByCurrentRegion(new Location(world, x, py, z))) {
-                        for (int y = minY; y <= maxY; y++) {
-                            // Native collision: fire, water, cobwebs and plants are empty and stay allowed.
-                            for (final org.bukkit.util.BoundingBox b : world.getBlockAt(x, y, z).getCollisionShape().getBoundingBoxes()) {
-                                column.add(new double[] {x + b.getMinX(), y + b.getMinY(), z + b.getMinZ(),
-                                        x + b.getMaxX(), y + b.getMaxY(), z + b.getMaxZ()});
-                            }
-                        }
-                        boxes.addAll(column);
-                        continue;
-                    }
-                }
-                catch (RuntimeException foreignOrUnavailableShape) {
-                    // Fall through to the solid column.
-                }
-                // One box per block: a hit point inside it is lifted at most onto the next unknown block.
-                for (int y = minY; y <= maxY; y++) boxes.add(new double[] {x, y, z, x + 1, y + 1, z + 1});
-            }
-        }
-        return boxes;
     }
 
     /**
      * Pearl phase and corner clips land the box partly inside a block, which
      * lets the client walk on into it. Returns the pearl target itself if the
      * box is free, the nearest free spot in front of the block, or null if
-     * nothing fits, not even crawling.
+     * nothing fits, not even crawling. Only blocks owned by this thread are
+     * read; the rest count as solid.
      */
-    private static Location pearlLanding(final Player player, final Location to, final List<double[]> boxes) {
+    private static Location pearlLanding(final Location to) {
+        final World world = to.getWorld();
         final double px = to.getX(), py = to.getY(), pz = to.getZ();
-        final double[] at = MovingUtil.pearlLanding(px, py, pz, player.getWidth() / 2.0, player.getHeight(), boxes);
+        final double[] at = MovingUtil.pearlLanding(px, py, pz, MovingUtil.pearlCollisionBoxes(px, py, pz, (x, y, z) -> {
+            if (!world.isChunkLoaded(x >> 4, z >> 4) || !Folia.isOwnedByCurrentRegion(new Location(world, x, y, z))) return null;
+            // Native collision: fire, water, cobwebs and plants are empty and stay allowed.
+            final List<double[]> shape = new ArrayList<>();
+            for (final org.bukkit.util.BoundingBox b : world.getBlockAt(x, y, z).getCollisionShape().getBoundingBoxes()) {
+                shape.add(new double[] {b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), b.getMaxY(), b.getMaxZ()});
+            }
+            return shape;
+        }));
         if (at == null) return null;
         if (at[0] == px && at[1] == py && at[2] == pz) return to;
-        final World world = to.getWorld();
         return new Location(world, at[0], at[1], at[2], to.getYaw(), to.getPitch());
     }
 

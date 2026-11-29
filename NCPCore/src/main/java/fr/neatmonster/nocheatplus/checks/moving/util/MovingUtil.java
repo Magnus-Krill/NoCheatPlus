@@ -655,8 +655,53 @@ public class MovingUtil {
     }
 
 
-    /** Swimming/crawling pose height, which vanilla forces in gaps too low to stand in. */
-    private static final double CRAWL_HEIGHT = 0.6;
+    /*
+     * Fixed player box: the shooter may be ticked by another Folia region at hit
+     * time, so its live pose is not read. Crawling covers gaps too low to stand in.
+     * ponytail: ignores the scale attribute; read it at launch if servers scale players.
+     */
+    private static final double PEARL_HALF_WIDTH = 0.3, STANDING_HEIGHT = 1.8, CRAWL_HEIGHT = 0.6;
+
+    /** Collision boxes of one block, relative to it; null if its column can't be read on this thread. */
+    @FunctionalInterface
+    public interface BlockShapes {
+        List<double[]> at(int x, int y, int z);
+    }
+
+    /**
+     * World collision boxes in every column a pearl landing box can touch.
+     * Unreadable columns (unloaded, another Folia region, read errors) count as
+     * solid, one box per block, so a hit point inside one is lifted at most onto
+     * the next unknown block and nothing fits there.
+     */
+    public static List<double[]> pearlCollisionBoxes(final double px, final double py, final double pz,
+            final BlockShapes shapes) {
+        // One block extra below: fences and walls reach 0.5 into the block above. Extra above: the
+        // landing may start on top of a block holding the pearl (fences: 1.5).
+        final int minY = Location.locToBlock(py - STANDING_HEIGHT) - 1, maxY = Location.locToBlock(py + STANDING_HEIGHT + 2.0);
+        final List<double[]> boxes = new ArrayList<>();
+        for (int x = Location.locToBlock(px - 2.0 * PEARL_HALF_WIDTH); x <= Location.locToBlock(px + 2.0 * PEARL_HALF_WIDTH); x++) {
+            for (int z = Location.locToBlock(pz - 2.0 * PEARL_HALF_WIDTH); z <= Location.locToBlock(pz + 2.0 * PEARL_HALF_WIDTH); z++) {
+                final List<double[]> column = new ArrayList<>();
+                boolean readable = true;
+                try {
+                    for (int y = minY; y <= maxY && readable; y++) {
+                        final List<double[]> shape = shapes.at(x, y, z);
+                        if (shape == null) readable = false;
+                        else for (final double[] b : shape) {
+                            column.add(new double[] {x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]});
+                        }
+                    }
+                }
+                catch (RuntimeException foreignOrUnavailableShape) {
+                    readable = false;
+                }
+                if (readable) boxes.addAll(column);
+                else for (int y = minY; y <= maxY; y++) boxes.add(new double[] {x, y, z, x + 1, y + 1, z + 1});
+            }
+        }
+        return boxes;
+    }
 
     /**
      * Feet position nearest to the pearl point whose box overlaps none of the
@@ -665,8 +710,8 @@ public class MovingUtil {
      * never ends up behind a wall or pane. Tries crawling height if standing
      * doesn't fit. Null if neither fits.
      */
-    public static double[] pearlLanding(final double px, final double py, final double pz,
-            final double halfWidth, final double height, final List<double[]> boxes) {
+    public static double[] pearlLanding(final double px, final double py, final double pz, final List<double[]> boxes) {
+        final double halfWidth = PEARL_HALF_WIDTH;
         // A block placed into the pearl (stasis trigger, piston) holds the point: start on top of it.
         double y = py;
         for (final double[] b : boxes) {
@@ -675,9 +720,8 @@ public class MovingUtil {
                 break;
             }
         }
-        final double[] standing = pearlLandingAt(px, y, pz, halfWidth, height, boxes);
-        return standing != null || height <= CRAWL_HEIGHT ? standing
-                : pearlLandingAt(px, y, pz, halfWidth, CRAWL_HEIGHT, boxes);
+        final double[] standing = pearlLandingAt(px, y, pz, halfWidth, STANDING_HEIGHT, boxes);
+        return standing != null ? standing : pearlLandingAt(px, y, pz, halfWidth, CRAWL_HEIGHT, boxes);
     }
 
     private static double[] pearlLandingAt(final double px, final double py, final double pz,

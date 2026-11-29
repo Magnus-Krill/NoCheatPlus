@@ -11,11 +11,11 @@ import org.junit.Test;
 
 public class TestPearlLanding {
 
-    private static final double HW = 0.3, H = 1.8, E = 1.0E-9;
+    private static final double HW = 0.3, E = 1.0E-9;
     private static final double[] FLOOR = {-5, -1, -5, 5, 0, 5};
 
     private static double[] land(final double x, final double y, final double z, final double[]... boxes) {
-        return MovingUtil.pearlLanding(x, y, z, HW, H, List.of(boxes));
+        return MovingUtil.pearlLanding(x, y, z, List.of(boxes));
     }
 
     @Test
@@ -79,5 +79,45 @@ public class TestPearlLanding {
     public void placedBlockUnderCeilingHasNoSpot() {
         // Lifting stops on the placed block; the ceiling right above leaves no room, so no skip upwards.
         assertNull(landIn(0.5, 0.5, 0.5, new double[] {0, 0, 0, 1, 1, 1}, new double[] {0, 1, 0, 1, 2, 1}));
+    }
+
+    private static final double[] FULL = {0, 0, 0, 1, 1, 1};
+
+    /** Open world with a stone floor below y 0; columns at unreadableX can't be read. */
+    private static double[] landNearUnreadable(final double x, final double y, final double z, final int unreadableX,
+            final boolean throwInsteadOfNull) {
+        return MovingUtil.pearlLanding(x, y, z, MovingUtil.pearlCollisionBoxes(x, y, z, (bx, by, bz) -> {
+            if (bx == unreadableX) {
+                if (throwInsteadOfNull) throw new IllegalStateException("not owned");
+                return null;
+            }
+            return by < 0 ? List.of(FULL) : List.of();
+        }));
+    }
+
+    @Test
+    public void unreadableNeighbourColumnCountsAsSolid() {
+        // Pearl 0.15 from a column of another region: the landing keeps the full box out of it.
+        assertArrayEquals(new double[] {0.7, 0.0, 0.5}, landNearUnreadable(0.85, 0.0, 0.5, 1, false), E);
+        assertArrayEquals(new double[] {0.7, 0.0, 0.5}, landNearUnreadable(0.85, 0.0, 0.5, 1, true), E);
+    }
+
+    @Test
+    public void readableColumnNextToUnreadableStaysUsable() {
+        assertArrayEquals(new double[] {0.5, 0.0, 0.5}, landNearUnreadable(0.5, 0.0, 0.5, 1, false), E);
+    }
+
+    @Test
+    public void fenceBelowTheLowestFeetLayerIsScanned() {
+        // Fence at y 62 reaches 63.5; standing under the y 65 ceiling (feet 63.2) would overlap it.
+        final double[] at = MovingUtil.pearlLanding(0.5, 64.9, 0.5, MovingUtil.pearlCollisionBoxes(0.5, 64.9, 0.5,
+                (bx, by, bz) -> by == 62 ? List.of(new double[] {0, 0, 0, 1, 1.5, 1}) : by == 65 ? List.of(FULL) : List.of()));
+        assertArrayEquals(new double[] {0.5, 64.4, 0.5}, at, E);
+    }
+
+    @Test
+    public void hitInsideUnreadableColumnCannotClimbIt() {
+        // Lifting from an unknown block only reaches the next unknown block, so nothing fits.
+        assertNull(landNearUnreadable(1.5, 0.5, 0.5, 1, false));
     }
 }
