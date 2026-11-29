@@ -272,8 +272,27 @@ public class TestBoatPassable {
         verify(storage).setSafeMediumEntry(info.to);
     }
 
+    private static ActionList envelopeActions(final String definition) {
+        fr.neatmonster.nocheatplus.PluginTests.setUnitTestNoCheatPlusAPI(false);
+        final var config = new fr.neatmonster.nocheatplus.config.DefaultConfig();
+        if (definition != null) config.set(fr.neatmonster.nocheatplus.config.ConfPaths.MOVING_VEHICLE_ENVELOPE_ACTIONS, definition);
+        return config.getOptimizedActionList(fr.neatmonster.nocheatplus.config.ConfPaths.MOVING_VEHICLE_ENVELOPE_ACTIONS,
+                fr.neatmonster.nocheatplus.NCPAPIProvider.getNoCheatPlusAPI().getPermissionRegistry()
+                        .getOrRegisterPermission("nocheatplus.checks.moving.vehicle.envelope"));
+    }
+
     @Test
-    public void verticalClipReturnsToTheAcceptedPositionAndCancelsThePassengerMove() throws Exception {
+    public void firstVerticalClipIsRejectedWithTheDefaultActions() throws Exception {
+        vclipCorrection(envelopeActions(null));
+    }
+
+    @Test
+    public void firstVerticalClipIsRejectedBelowTheActionsCancelThreshold() throws Exception {
+        // The first clip only reaches VL 1, below a cancel that starts at vl>50.
+        vclipCorrection(envelopeActions("vl>50 cancel"));
+    }
+
+    private void vclipCorrection(final ActionList actions) throws Exception {
         final RichEntityLocation from = at(0.5, 70, 0.5);
         when(from.getWorldName()).thenReturn("world");
         final RichEntityLocation to = at(0.5, 60, 0.5);
@@ -294,8 +313,6 @@ public class TestBoatPassable {
         storageField.setAccessible(true);
         storageField.set(data, storage);
         final MovingConfig config = mock(MovingConfig.class);
-        final ActionList actions = mock(ActionList.class);
-        doReturn(new Action[0]).when(actions).getActions(anyDouble());
         for (final Object[] value : new Object[][]{{"vehicleEnvelopeActions", actions},
                 {"boatVClipEnabled", true}, {"boatVClipMaxVertical", 1.0}}) {
             final var field = MovingConfig.class.getField((String) value[0]);
@@ -305,13 +322,13 @@ public class TestBoatPassable {
         final Entity boat = mock(Entity.class);
         when(boat.getType()).thenReturn(org.bukkit.entity.EntityType.BOAT);
         final VehicleEnvelope check = mock(VehicleEnvelope.class, CALLS_REAL_METHODS);
-        final ViolationData result = mock(ViolationData.class);
-        when(result.willCancel()).thenReturn(true);
-        doReturn(result).when(check).executeActions(any(ViolationData.class));
+        // ViolationData decides willCancel from the real actions at the real VL; only skip executing them.
+        doAnswer(invocation -> invocation.getArgument(0)).when(check).executeActions(any(ViolationData.class));
         final SetBackEntry correction = check.checkBoat(mock(Player.class), boat, info, data, config,
                 mock(IPlayerData.class));
         assertEquals(70.0, correction.getY(), 0.0);
         assertTrue(data.boatVClipMove);
+        assertEquals(1.0, data.vehicleEnvelopeVL, 0.0);
         verify(storage, never()).setSafeMediumEntry(any(RichEntityLocation.class));
     }
 

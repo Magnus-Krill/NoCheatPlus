@@ -50,6 +50,7 @@ import fr.neatmonster.nocheatplus.players.IPlayerData;
 import fr.neatmonster.nocheatplus.utilities.PotionUtil;
 import fr.neatmonster.nocheatplus.utilities.ReflectionUtil;
 import fr.neatmonster.nocheatplus.utilities.StringUtil;
+import fr.neatmonster.nocheatplus.utilities.TickTask;
 import fr.neatmonster.nocheatplus.utilities.collision.Axis;
 import fr.neatmonster.nocheatplus.utilities.collision.PassableAxisTracing;
 import fr.neatmonster.nocheatplus.utilities.location.RichEntityLocation;
@@ -191,11 +192,13 @@ public class VehicleEnvelope extends Check {
                 CONTEXT.get().tags.add("entity." + vehicle.getType());
                 CONTEXT.get().tags.add("boat_vclip");
                 if (pData.isDebugActive(type)) debug(player, "Boat moved further vertically than flight or physics allow.");
-                final SetBackEntry fallback = handleViolation(player, data, cc, true, moveInfo);
+                // Actions only add VL and log: every vclip is rejected, also below the shared
+                // envelope cancel threshold, so the passenger never keeps a single clip.
+                handleViolation(player, data, cc, true, moveInfo);
                 final RichEntityLocation from = moveInfo.from;
-                data.boatVClipMove = fallback != null;
-                return fallback == null ? null : new SetBackEntry().set(from.getWorldName(), from.getX(), from.getY(),
-                        from.getZ(), moveInfo.to.getYaw(), moveInfo.to.getPitch(), fallback.getTime(), fallback.getMsTime());
+                data.boatVClipMove = true;
+                return new SetBackEntry().set(from.getWorldName(), from.getX(), from.getY(), from.getZ(),
+                        moveInfo.to.getYaw(), moveInfo.to.getPitch(), TickTask.getTick(), System.currentTimeMillis());
             }
             if (!cc.boatPhasingEnabled) return null;
             final boolean blocked = isBoatMoveBlocked(moveInfo.from, moveInfo.to);
