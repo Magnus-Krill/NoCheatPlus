@@ -309,7 +309,7 @@ public class DefaultConfig extends ConfigFile {
         set(ConfPaths.COMBINED_ACTIVE, "default", 1144);
         // Enderpearl
         set(ConfPaths.COMBINED_ENDERPEARL_CHECK, true, 1154); // 'default' activation flag bug
-        set(ConfPaths.COMBINED_ENDERPEARL_PREVENTCLICKBLOCK, true, 785);
+        set(ConfPaths.COMBINED_ENDERPEARL_PUSHOUT, true, 1200);
         // Improbable
         set(ConfPaths.COMBINED_IMPROBABLE_CHECK , "default", 785);
         set(ConfPaths.COMBINED_IMPROBABLE_LEVEL, 250, 1154);

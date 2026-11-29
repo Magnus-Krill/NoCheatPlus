@@ -29,8 +29,10 @@ import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -45,6 +47,7 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
@@ -865,6 +868,11 @@ catch (java.lang.Throwable thr) {}
             // Ignore changing worlds.
             earlyReturn = true;
             token = "worldchange";
+        }
+        else if ((newTo = pearlLandingOnMove(player, from, to, data)) != null) {
+            // Toggle: checks.combined.enderpearl.pushout
+            earlyReturn = true;
+            token = "pearllanding";
         }
         else if (data.hasTeleported()) {
             earlyReturn = handleTeleportedOnMove(player, event, data, cc, pData);
@@ -2427,7 +2435,18 @@ catch (java.lang.Throwable thr) {}
         boolean cancel = false;
         // Ender pearl into blocks.
         if (cause == TeleportCause.ENDER_PEARL) {
-            if (pData.getGenericInstance(CombinedConfig.class).enderPearlCheck && !BlockProperties.isPassable(to) && 
+            final CombinedConfig ccc = pData.getGenericInstance(CombinedConfig.class);
+            // Toggle: checks.combined.enderpearl.pushout
+            final List<double[]> boxes = ccc.enderPearlCheck && ccc.enderPearlPushOut ? pearlCollisionBoxes(player, to) : null;
+            if (boxes != null) {
+                final Location landing = pearlLanding(player, to, boxes);
+                if (landing == null) cancel = true;
+                else if (landing != to) {
+                    event.setTo(landing);
+                    if (debug) debug(player, "TP ENDER_PEARL (push out of blocks): " + to + " -> " + landing);
+                }
+            }
+            else if (ccc.enderPearlCheck && !BlockProperties.isPassable(to) &&
                     blockChangeTracker.getBlockChangeEntry(null, TickTask.getTick(), to.getWorld().getUID(), to.getBlockX(), to.getBlockY(), to.getBlockZ(), null) == null) { // || !BlockProperties.isOnGroundOrResetCond(player, to, 1.0)) {
                 // Not check on-ground: Check the second throw.
                 // TODO: Bounding box check or onGround as replacement?
@@ -2458,6 +2477,103 @@ catch (java.lang.Throwable thr) {}
             event.setCancelled(true);
             if (debug) debug(player, "TP " + cause + " (cancel): " + to);
         }
+    }
+
+
+    /**
+     * Folia teleports the owner to the pearl's hit point on the block face via
+     * teleportAsync, without a PlayerTeleportEvent. It reads the pearl position
+     * after this event, so moving the pearl lands the player in front of the
+     * block directly. If that fails, the first move from the hit point is set
+     * back there instead. If no spot fits, the pearl is dropped.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEnderPearlHit(final ProjectileHitEvent event) {
+        if (!Folia.isFoliaServer() || !(event.getEntity() instanceof EnderPearl pearl)
+                || !(pearl.getShooter() instanceof Player player)) return;
+        final IPlayerData pData = DataManager.getPlayerData(player);
+        final CombinedConfig ccc = pData.getGenericInstance(CombinedConfig.class);
+        // Toggle: checks.combined.enderpearl.pushout
+        if (!ccc.enderPearlCheck || !ccc.enderPearlPushOut || !pData.isCheckActive(CheckType.MOVING, player)) return;
+        final Location hit = pearl.getLocation();
+        final List<double[]> boxes = pearlCollisionBoxes(player, hit);
+        if (boxes == null) return;
+        final Location landing = pearlLanding(player, hit, boxes);
+        final boolean moved = landing != null && landing != hit && movePearl(pearl, landing);
+        if (pData.isDebugActive(checkType)) debug(player, "Ender pearl hit: " + hit + " landing: " + landing + " moved pearl: " + moved);
+        if (landing == null) {
+            // A removed pearl skips the teleport, as a cancelled PlayerTeleportEvent does on Paper.
+            pearl.remove();
+        }
+        else if (landing != hit && !moved) {
+            pData.getGenericInstance(MovingData.class).pendingPearlHit = hit;
+        }
+    }
+
+    /** Bukkit can't move entities synchronously on Folia, but this thread owns the pearl. */
+    private static boolean movePearl(final EnderPearl pearl, final Location to) {
+        try {
+            final Object handle = pearl.getClass().getMethod("getHandle").invoke(pearl);
+            handle.getClass().getMethod("setPos", double.class, double.class, double.class)
+                    .invoke(handle, to.getX(), to.getY(), to.getZ());
+            return true;
+        }
+        catch (ReflectiveOperationException | RuntimeException unsupported) {
+            return false;
+        }
+    }
+
+    private static Location pearlLandingOnMove(final Player player, final Location from, final Location to, final MovingData data) {
+        final Location hit = data.pendingPearlHit;
+        // No expiry: standing still at the hit point must not run out the correction.
+        if (hit == null || !hit.getWorld().equals(from.getWorld()) || hit.distanceSquared(from) > 1.0E-8) return null;
+        data.pendingPearlHit = null;
+        // Recompute: blocks may have changed while the player stood at the hit point.
+        final List<double[]> boxes = pearlCollisionBoxes(player, from);
+        final Location at = boxes == null ? null : pearlLanding(player, from, boxes);
+        if (at == null || at == from) return null;
+        return new Location(at.getWorld(), at.getX(), at.getY(), at.getZ(), to.getYaw(), to.getPitch());
+    }
+
+    /** Native collision boxes around a pearl target, or null if they can't be read on this thread. */
+    private static List<double[]> pearlCollisionBoxes(final Player player, final Location to) {
+        final World world = to.getWorld();
+        final double px = to.getX(), py = to.getY(), pz = to.getZ();
+        final double halfWidth = player.getWidth() / 2.0, height = player.getHeight();
+        final List<double[]> boxes = new ArrayList<>();
+        try {
+            for (int x = Location.locToBlock(px - 2.0 * halfWidth); x <= Location.locToBlock(px + 2.0 * halfWidth); x++) {
+                for (int z = Location.locToBlock(pz - 2.0 * halfWidth); z <= Location.locToBlock(pz + 2.0 * halfWidth); z++) {
+                    if (!world.isChunkLoaded(x >> 4, z >> 4) || !Folia.isOwnedByCurrentRegion(new Location(world, x, py, z))) return null;
+                    // Extra above: the landing may start on top of a block holding the pearl (fences: 1.5).
+                    for (int y = Location.locToBlock(py - height); y <= Location.locToBlock(py + height + 2.0); y++) {
+                        // Native collision: fire, water, cobwebs and plants are empty and stay allowed.
+                        for (final org.bukkit.util.BoundingBox b : world.getBlockAt(x, y, z).getCollisionShape().getBoundingBoxes()) {
+                            boxes.add(new double[] {x + b.getMinX(), y + b.getMinY(), z + b.getMinZ(),
+                                    x + b.getMaxX(), y + b.getMaxY(), z + b.getMaxZ()});
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException foreignOrUnavailableShape) {
+            return null;
+        }
+        return boxes;
+    }
+
+    /**
+     * Pearl phase and corner clips land the box partly inside a block, which
+     * lets the client walk on into it. Returns the pearl target itself if the
+     * box is free, the nearest free spot in front of the block, or null if
+     * nothing fits, not even crawling.
+     */
+    private static Location pearlLanding(final Player player, final Location to, final List<double[]> boxes) {
+        final double px = to.getX(), py = to.getY(), pz = to.getZ();
+        final double[] at = MovingUtil.pearlLanding(px, py, pz, player.getWidth() / 2.0, player.getHeight(), boxes);
+        if (at == null) return null;
+        if (at[0] == px && at[1] == py && at[2] == pz) return to;
+        final World world = to.getWorld();
+        return new Location(world, at[0], at[1], at[2], to.getYaw(), to.getPitch());
     }
 
 
@@ -3581,6 +3697,7 @@ catch (java.lang.Throwable thr) {}
 
         removeData(player.getName());
         final IPlayerData pData = DataManager.getPlayerData(player);
+        pData.getGenericInstance(MovingData.class).pendingPearlHit = null;
         if (!pData.isCheckActive(CheckType.MOVING, player)) return;
         final MovingData data = pData.getGenericInstance(MovingData.class);
         final Location loc = player.getLocation();

@@ -14,6 +14,8 @@
  */
 package fr.neatmonster.nocheatplus.checks.moving.util;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.bukkit.Chunk;
@@ -652,6 +654,78 @@ public class MovingUtil {
                 && pData.isCheckActive(CheckType.MOVING_PASSABLE, player);
     }
 
+
+    /** Swimming/crawling pose height, which vanilla forces in gaps too low to stand in. */
+    private static final double CRAWL_HEIGHT = 0.6;
+
+    /**
+     * Feet position nearest to the pearl point whose box overlaps none of the
+     * given world collision boxes (minX..maxZ). The box must still contain the
+     * pearl point, so the player stays on the side the pearl flew in from and
+     * never ends up behind a wall or pane. Tries crawling height if standing
+     * doesn't fit. Null if neither fits.
+     */
+    public static double[] pearlLanding(final double px, final double py, final double pz,
+            final double halfWidth, final double height, final List<double[]> boxes) {
+        // A block placed into the pearl (stasis trigger, piston) holds the point: start on top of it.
+        double y = py;
+        for (final double[] b : boxes) {
+            if (isInside(b, px, py, pz)) {
+                y = b[4];
+                break;
+            }
+        }
+        final double[] standing = pearlLandingAt(px, y, pz, halfWidth, height, boxes);
+        return standing != null || height <= CRAWL_HEIGHT ? standing
+                : pearlLandingAt(px, y, pz, halfWidth, CRAWL_HEIGHT, boxes);
+    }
+
+    private static double[] pearlLandingAt(final double px, final double py, final double pz,
+            final double halfWidth, final double height, final List<double[]> boxes) {
+        final List<Double> xs = new ArrayList<>(List.of(px)), ys = new ArrayList<>(List.of(py)), zs = new ArrayList<>(List.of(pz));
+        for (final double[] b : boxes) {
+            // Flush against a face, or below a ceiling. Lifting would leave the point below the box.
+            addWithin(xs, b[0] - halfWidth, px - halfWidth, px + halfWidth);
+            addWithin(xs, b[3] + halfWidth, px - halfWidth, px + halfWidth);
+            addWithin(ys, b[1] - height, py - height, py);
+            addWithin(zs, b[2] - halfWidth, pz - halfWidth, pz + halfWidth);
+            addWithin(zs, b[5] + halfWidth, pz - halfWidth, pz + halfWidth);
+        }
+        double[] best = null;
+        double bestDist = Double.POSITIVE_INFINITY;
+        for (final double x : xs) {
+            for (final double y : ys) {
+                for (final double z : zs) {
+                    final double dist = (x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz);
+                    if (dist < bestDist && isFreeBox(x, y, z, halfWidth, height, boxes)) {
+                        best = new double[] {x, y, z};
+                        bestDist = dist;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static void addWithin(final List<Double> values, final double value, final double min, final double max) {
+        if (value >= min && value <= max) values.add(value);
+    }
+
+    private static boolean isFreeBox(final double x, final double y, final double z,
+            final double halfWidth, final double height, final List<double[]> boxes) {
+        // Touching a face is not a collision, as in vanilla.
+        final double e = 1.0E-7;
+        for (final double[] b : boxes) {
+            if (x - halfWidth < b[3] - e && x + halfWidth > b[0] + e
+                    && y < b[4] - e && y + height > b[1] + e
+                    && z - halfWidth < b[5] - e && z + halfWidth > b[2] + e) return false;
+        }
+        return true;
+    }
+
+    private static boolean isInside(final double[] b, final double x, final double y, final double z) {
+        return !isFreeBox(x, y, z, 0.0, 0.0, List.of(b));
+    }
 
     /**
      * Detect if the given location is an untracked spot. This is spots for

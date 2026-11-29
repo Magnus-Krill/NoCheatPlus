@@ -129,6 +129,8 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
     public int boatIceVelocityTicks = 0;
     /** Set when the current passenger move was rejected as a boat vclip. */
     public boolean boatVClipMove = false;
+    /** Folia pearl hit point the player still has to be moved out of, written on the pearl's region thread. */
+    public volatile Location pendingPearlHit = null;
     public long timeCamelDash = 0;
     /** Temporary snow fix flag */
     // TODO: remove.
@@ -495,6 +497,7 @@ public class MovingData extends ACheckData implements IDataOnRemoveSubCheckData,
      * Clear fly and more packets check data for both vehicles and players.
      */
     public void clearMostMovingCheckData() {
+        pendingPearlHit = null;
         clearFlyData();
         clearVehicleData();
         clearAllMorePacketsData();

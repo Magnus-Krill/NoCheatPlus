@@ -430,7 +430,7 @@ public abstract class ConfPaths {
 
     private static final String COMBINED_ENDERPEARL                      = COMBINED + "enderpearl.";
     public static final String  COMBINED_ENDERPEARL_CHECK                = COMBINED_ENDERPEARL + SUB_ACTIVE;
-    public static final String  COMBINED_ENDERPEARL_PREVENTCLICKBLOCK    = COMBINED_ENDERPEARL + "preventclickblock";
+    public static final String  COMBINED_ENDERPEARL_PUSHOUT              = COMBINED_ENDERPEARL + "pushout";
 
     private static final String COMBINED_IMPROBABLE                      = COMBINED + "improbable.";
     public static final String  COMBINED_IMPROBABLE_CHECK                = COMBINED_IMPROBABLE + SUB_ACTIVE;

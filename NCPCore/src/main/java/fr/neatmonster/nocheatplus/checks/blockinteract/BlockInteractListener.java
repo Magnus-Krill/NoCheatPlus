@@ -29,7 +29,6 @@ import org.bukkit.inventory.ItemStack;
 import fr.neatmonster.nocheatplus.NCPAPIProvider;
 import fr.neatmonster.nocheatplus.checks.CheckListener;
 import fr.neatmonster.nocheatplus.checks.CheckType;
-import fr.neatmonster.nocheatplus.checks.combined.CombinedConfig;
 import fr.neatmonster.nocheatplus.checks.moving.MovingData;
 import fr.neatmonster.nocheatplus.checks.moving.util.MovingUtil;
 import fr.neatmonster.nocheatplus.checks.net.FlyingQueueHandle;
@@ -199,9 +198,6 @@ public class BlockInteractListener extends CheckListener {
                 break;
             case RIGHT_CLICK_BLOCK:
                 stack = Bridge1_9.getUsedItem(player, event);
-                if (stack != null && stack.getType() == Material.ENDER_PEARL) {
-                    checkEnderPearlRightClickBlock(player, block, face, event, previousLastTick, data, pData);
-                }
                 if (BlockProperties.isScaffolding(stack.getType())) {
                 	blockChecks = false;
                 }
@@ -394,22 +390,6 @@ public class BlockInteractListener extends CheckListener {
                 // TODO: Implement using it in CreativeFly.
                 if (pData.isDebugActive(CheckType.MOVING)) {
                     debug(player, "Elytra boost (power " + power + "): " + stack);
-                }
-            }
-        }
-    }
-
-    private void checkEnderPearlRightClickBlock(final Player player, final Block block, 
-            final BlockFace face, final PlayerInteractEvent event, 
-            final int previousLastTick, final BlockInteractData data,
-            final IPlayerData pData) {
-        if (block == null || !BlockProperties.isPassable(block.getType())) {
-            final CombinedConfig ccc = pData.getGenericInstance(CombinedConfig.class);
-            if (ccc.enderPearlCheck && ccc.enderPearlPreventClickBlock) {
-                event.setUseItemInHand(Result.DENY);
-                if (pData.isDebugActive(CheckType.BLOCKINTERACT)) {
-                    final BlockInteractConfig cc = pData.getGenericInstance(BlockInteractConfig.class);
-                    genericDebug(player, block, face, event, "click block: deny use ender pearl", previousLastTick, data, cc);
                 }
             }
         }

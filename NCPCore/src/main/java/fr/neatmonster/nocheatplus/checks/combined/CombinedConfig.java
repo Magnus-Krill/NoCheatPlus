@@ -36,7 +36,7 @@ public class CombinedConfig extends ACheckConfig {
 
     // Ender pearl
     public final boolean enderPearlCheck;
-    public final boolean enderPearlPreventClickBlock;
+    public final boolean enderPearlPushOut;
 
     // Improbable check
     /** Do mind that this flag is not used by all components. */
@@ -67,7 +67,7 @@ public class CombinedConfig extends ACheckConfig {
         final ConfigFile config = worldData.getRawConfiguration();
 
         enderPearlCheck = config.getBoolean(ConfPaths.COMBINED_ENDERPEARL_CHECK);
-        enderPearlPreventClickBlock = config.getBoolean(ConfPaths.COMBINED_ENDERPEARL_PREVENTCLICKBLOCK);
+        enderPearlPushOut = config.getBoolean(ConfPaths.COMBINED_ENDERPEARL_PUSHOUT);
 
         improbableLevel = (float) config.getDouble(ConfPaths.COMBINED_IMPROBABLE_LEVEL);
         improbableActions = config.getOptimizedActionList(ConfPaths.COMBINED_IMPROBABLE_ACTIONS, Permissions.COMBINED_IMPROBABLE);
