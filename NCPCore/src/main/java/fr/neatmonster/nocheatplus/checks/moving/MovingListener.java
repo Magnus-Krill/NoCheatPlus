@@ -2503,7 +2503,7 @@ catch (java.lang.Throwable thr) {}
             pearl.remove();
         }
         else if (landing != hit && !moved) {
-            pData.getGenericInstance(MovingData.class).pendingPearlHit = hit;
+            pData.getGenericInstance(MovingData.class).pendingPearlHit.set(hit);
         }
     }
 
@@ -2521,10 +2521,12 @@ catch (java.lang.Throwable thr) {}
     }
 
     private static Location pearlLandingOnMove(final Location from, final Location to, final MovingData data) {
-        final Location hit = data.pendingPearlHit;
+        final Location hit = data.pendingPearlHit.get();
         // No expiry: standing still at the hit point must not run out the correction.
         if (hit == null || !hit.getWorld().equals(from.getWorld()) || hit.distanceSquared(from) > 1.0E-8) return null;
-        data.pendingPearlHit = null;
+        // Clear only this hit: a newer hit stored meanwhile keeps its own correction, and this move
+        // (from the older hit point) is still corrected. A cleared hit (leave, teleport) is not.
+        if (!data.pendingPearlHit.compareAndSet(hit, null) && data.pendingPearlHit.get() == null) return null;
         // Recompute: blocks may have changed while the player stood at the hit point.
         final Location at = pearlLanding(from);
         if (at == null || at == from) return null;
@@ -3676,7 +3678,7 @@ catch (java.lang.Throwable thr) {}
 
         removeData(player.getName());
         final IPlayerData pData = DataManager.getPlayerData(player);
-        pData.getGenericInstance(MovingData.class).pendingPearlHit = null;
+        pData.getGenericInstance(MovingData.class).clearPendingPearlHit();
         if (!pData.isCheckActive(CheckType.MOVING, player)) return;
         final MovingData data = pData.getGenericInstance(MovingData.class);
         final Location loc = player.getLocation();
