@@ -170,42 +170,41 @@ public class TestLandingStepFidelity {
         }
     }
 
-    /** History grid, extended to Speed II, next walking moves, and per-landing comparisons. */
-    @Test public void historyGrid() {
-        for (boolean speedTwo : new boolean[] {false, true}) {
-            speedTwoHistory = speedTwo;
-            when(access.getFasterMovementAmplifier(player)).thenReturn(speedTwo ? 2.0 : Double.NEGATIVE_INFINITY);
-            for (double history : new double[] {0.25, 0.3, 0.35, 0.4, 0.45, 0.5}) {
-                double[] flat = {-1, -1, -1}, step = {-1, -1, -1};
-                for (int i = 10; i <= 70; i++) {
-                    double h = i / 100.0;
-                    boolean flatOK = land(false, h, -1, true, history) > 0;
-                    boolean stepOK = land(true, h, -1, true, history) > 0;
-                    if (base) assertFalse("base rejects raised landing", stepOK);
-                    else assertTrue("step horizontal acceptance must be a subset of flat", !stepOK || flatOK);
-                    if (!flatOK) continue;
-                    flat[0] = h;
-                    if (stepOK) step[0] = h;
-                    for (int mode = 1; mode <= 2; mode++) {
-                        boolean jump = mode == 1;
-                        double flatNext = -1, stepNext = -1;
-                        // Do not assume acceptance is monotonic (the hop has disjoint windows).
-                        for (int j = 0; j <= 120; j++) {
-                            double nextH = j / 100.0;
-                            if (land(false, h, nextH, jump, history) == 2) flatNext = nextH;
-                            if (stepOK && land(true, h, nextH, jump, history) == 2) stepNext = nextH;
-                        }
-                        assertTrue("next move gains speed at identical landing h", stepNext <= flatNext);
-                        flat[mode] = Math.max(flat[mode], flatNext);
-                        step[mode] = Math.max(step[mode], stepNext);
+    /** History grid, extended to Speed II, next walking moves, and per-landing comparisons.
+     * Run in slices by TestLandingStepHistoryGrid1-4, so the slices use separate surefire forks. */
+    void historyGrid(final boolean speedTwo, final double... histories) {
+        speedTwoHistory = speedTwo;
+        when(access.getFasterMovementAmplifier(player)).thenReturn(speedTwo ? 2.0 : Double.NEGATIVE_INFINITY);
+        for (double history : histories) {
+            double[] flat = {-1, -1, -1}, step = {-1, -1, -1};
+            for (int i = 10; i <= 70; i++) {
+                double h = i / 100.0;
+                boolean flatOK = land(false, h, -1, true, history) > 0;
+                boolean stepOK = land(true, h, -1, true, history) > 0;
+                if (base) assertFalse("base rejects raised landing", stepOK);
+                else assertTrue("step horizontal acceptance must be a subset of flat", !stepOK || flatOK);
+                if (!flatOK) continue;
+                flat[0] = h;
+                if (stepOK) step[0] = h;
+                for (int mode = 1; mode <= 2; mode++) {
+                    boolean jump = mode == 1;
+                    double flatNext = -1, stepNext = -1;
+                    // Do not assume acceptance is monotonic (the hop has disjoint windows).
+                    for (int j = 0; j <= 120; j++) {
+                        double nextH = j / 100.0;
+                        if (land(false, h, nextH, jump, history) == 2) flatNext = nextH;
+                        if (stepOK && land(true, h, nextH, jump, history) == 2) stepNext = nextH;
                     }
+                    assertTrue("next move gains speed at identical landing h", stepNext <= flatNext);
+                    flat[mode] = Math.max(flat[mode], flatNext);
+                    step[mode] = Math.max(step[mode], stepNext);
                 }
-                for (int i = 0; i < 3; i++) assertTrue(step[i] <= flat[i]);
-                if (!base) assertTrue("supported landing is accepted", step[0] >= 0.2);
-                System.out.printf(Locale.ROOT,
-                        "landing grid base=%s speedII=%s histH=%.2f flatLand=%.2f stepLand=%.2f flatJump=%.2f stepJump=%.2f flatWalk=%.2f stepWalk=%.2f%n",
-                        base, speedTwo, history, flat[0], step[0], flat[1], step[1], flat[2], step[2]);
             }
+            for (int i = 0; i < 3; i++) assertTrue(step[i] <= flat[i]);
+            if (!base) assertTrue("supported landing is accepted", step[0] >= 0.2);
+            System.out.printf(Locale.ROOT,
+                    "landing grid base=%s speedII=%s histH=%.2f flatLand=%.2f stepLand=%.2f flatJump=%.2f stepJump=%.2f flatWalk=%.2f stepWalk=%.2f%n",
+                    base, speedTwo, history, flat[0], step[0], flat[1], step[1], flat[2], step[2]);
         }
     }
 
