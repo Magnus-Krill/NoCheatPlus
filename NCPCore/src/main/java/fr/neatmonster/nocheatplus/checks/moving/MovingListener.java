@@ -2547,8 +2547,8 @@ catch (java.lang.Throwable thr) {}
         final double[] at = MovingUtil.pearlLanding(px, py, pz, MovingUtil.pearlCollisionBoxes(px, py, pz, (x, y, z) -> {
             if (!world.isChunkLoaded(x >> 4, z >> 4) || !Folia.isOwnedByCurrentRegion(new Location(world, x, y, z))) return null;
             final org.bukkit.block.Block block = world.getBlockAt(x, y, z);
-            // Inside the build height, VOID_AIR means another worker's or an unloaded chunk (Fox reports it
-            // as loaded and owned). Above and below the build height it is the real void, so it stays empty.
+            // Fox: another worker's columns read as loaded, owned VOID_AIR inside the build height.
+            // Above and below the build height it is the real void, so it stays empty.
             if (block.getType() == org.bukkit.Material.VOID_AIR && y >= world.getMinHeight() && y < world.getMaxHeight()) return null;
             // Native collision: fire, water, cobwebs and plants are empty and stay allowed.
             final List<double[]> shape = new ArrayList<>();
