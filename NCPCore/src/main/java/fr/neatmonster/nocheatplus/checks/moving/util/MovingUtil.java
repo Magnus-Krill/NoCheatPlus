@@ -658,9 +658,11 @@ public class MovingUtil {
     /*
      * Fixed player box: the shooter may be ticked by another Folia region at hit
      * time, so its live pose is not read. Crawling covers gaps too low to stand in.
+     * Vanilla stores the dimensions as floats (0.6F / 2 is 0.30000001192): a box from 0.3 overlaps a
+     * wall by 1.2E-8 after the push, and the server then rejects every fall step (bobbing).
      * ponytail: ignores the scale attribute; read it at launch if servers scale players.
      */
-    private static final double PEARL_HALF_WIDTH = 0.3, STANDING_HEIGHT = 1.8, CRAWL_HEIGHT = 0.6;
+    private static final double PEARL_HALF_WIDTH = 0.6F / 2.0, STANDING_HEIGHT = 1.8F, CRAWL_HEIGHT = 0.6F;
 
     /** Collision boxes of one block, relative to it; null if its column can't be read on this thread. */
     @FunctionalInterface

@@ -11,7 +11,8 @@ import org.junit.Test;
 
 public class TestPearlLanding {
 
-    private static final double HW = 0.3, E = 1.0E-9;
+    // Vanilla player dimensions are floats.
+    private static final double HW = 0.6F / 2.0, H = 1.8F, CRAWL = 0.6F, E = 1.0E-9;
     private static final double[] FLOOR = {-5, -1, -5, 5, 0, 5};
 
     private static double[] land(final double x, final double y, final double z, final double[]... boxes) {
@@ -26,7 +27,7 @@ public class TestPearlLanding {
     @Test
     public void pearlPhaseLandsFlushInFrontOfWall() {
         // THM Phase: steep throw lands 0.13 into the wall.
-        assertArrayEquals(new double[] {0.7, 0.0, 0.5}, land(0.87, 0.0, 0.5, FLOOR, new double[] {1, 0, -5, 2, 2, 5}), E);
+        assertArrayEquals(new double[] {1 - HW, 0.0, 0.5}, land(0.87, 0.0, 0.5, FLOOR, new double[] {1, 0, -5, 2, 2, 5}), E);
     }
 
     @Test
@@ -39,12 +40,12 @@ public class TestPearlLanding {
     @Test
     public void cornerClipResolvesOnOneAxis() {
         final double[] at = land(0.9, 0.0, 0.9, FLOOR, new double[] {1, 0, 1, 2, 2, 2});
-        assertTrue(Math.abs(at[0] - 0.7) < E ^ Math.abs(at[2] - 0.7) < E);
+        assertTrue(Math.abs(at[0] - (1 - HW)) < E ^ Math.abs(at[2] - (1 - HW)) < E);
     }
 
     @Test
     public void ceilingLowersTheBox() {
-        assertArrayEquals(new double[] {0.5, -0.3, 0.5}, land(0.5, 0.2, 0.5, new double[] {-5, 1.5, -5, 5, 2.5, 5}), E);
+        assertArrayEquals(new double[] {0.5, 1.5 - H, 0.5}, land(0.5, 0.2, 0.5, new double[] {-5, 1.5, -5, 5, 2.5, 5}), E);
     }
 
     private static final double[][] COLUMN = {
@@ -98,8 +99,8 @@ public class TestPearlLanding {
     @Test
     public void unreadableNeighbourColumnCountsAsSolid() {
         // Pearl 0.15 from a column of another region: the landing keeps the full box out of it.
-        assertArrayEquals(new double[] {0.7, 0.0, 0.5}, landNearUnreadable(0.85, 0.0, 0.5, 1, false), E);
-        assertArrayEquals(new double[] {0.7, 0.0, 0.5}, landNearUnreadable(0.85, 0.0, 0.5, 1, true), E);
+        assertArrayEquals(new double[] {1 - HW, 0.0, 0.5}, landNearUnreadable(0.85, 0.0, 0.5, 1, false), E);
+        assertArrayEquals(new double[] {1 - HW, 0.0, 0.5}, landNearUnreadable(0.85, 0.0, 0.5, 1, true), E);
     }
 
     @Test
@@ -112,7 +113,7 @@ public class TestPearlLanding {
         // Fence at y 62 reaches 63.5; standing under the y 65 ceiling (feet 63.2) would overlap it.
         final double[] at = MovingUtil.pearlLanding(0.5, 64.9, 0.5, MovingUtil.pearlCollisionBoxes(0.5, 64.9, 0.5,
                 (bx, by, bz) -> by == 62 ? List.of(new double[] {0, 0, 0, 1, 1.5, 1}) : by == 65 ? List.of(FULL) : List.of()));
-        assertArrayEquals(new double[] {0.5, 64.4, 0.5}, at, E);
+        assertArrayEquals(new double[] {0.5, 65 - CRAWL, 0.5}, at, E);
     }
 
     @Test

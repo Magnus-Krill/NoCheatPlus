@@ -62,7 +62,7 @@ public class TestPearlVoidAir {
         // Pearl 0.15 from the column at x 1: Fox reports it loaded and owned, but it reads VOID_AIR.
         final World voidWorld = world(-64, 320, 64, 1);
         final Location viaVoid = land(voidWorld, new Location(voidWorld, 0.85, 64.0, 0.5), null);
-        assertArrayEquals(new double[] {0.7, 64.0, 0.5}, new double[] {viaVoid.getX(), viaVoid.getY(), viaVoid.getZ()}, E);
+        assertArrayEquals(new double[] {1 - 0.6F / 2.0, 64.0, 0.5}, new double[] {viaVoid.getX(), viaVoid.getY(), viaVoid.getZ()}, E);
         // Same column reported as another region's: exactly the same landing.
         final World foreignWorld = world(-64, 320, 64, null);
         final Location viaForeign = land(foreignWorld, new Location(foreignWorld, 0.85, 64.0, 0.5), 1);
