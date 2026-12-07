@@ -54,6 +54,7 @@ public class BlockBreakConfig extends ACheckConfig {
     public final ActionList noSwingActions;
 
     public final boolean reachBlockSide;
+    public final double reachLeniency;
     public final ActionList reachActions;
 
     public final float      wrongBLockLevel;
@@ -96,6 +97,7 @@ public class BlockBreakConfig extends ACheckConfig {
         noSwingActions = config.getOptimizedActionList(ConfPaths.BLOCKBREAK_NOSWING_ACTIONS, Permissions.BLOCKBREAK_NOSWING);
 
         reachBlockSide = config.getBoolean(ConfPaths.BLOCKBREAK_REACH_BLOCKSIDE);
+        reachLeniency = config.getDouble(ConfPaths.BLOCKBREAK_REACH_LENIENCY);
         reachActions = config.getOptimizedActionList(ConfPaths.BLOCKBREAK_REACH_ACTIONS, Permissions.BLOCKBREAK_REACH);
         wrongBlockImprobableFeedOnly = config.getBoolean(ConfPaths.BLOCKBREAK_WRONGBLOCK_IMPROBABLE_FEEDONLY);
         wrongBlockImprobableWeight = (float) config.getDouble(ConfPaths.BLOCKBREAK_WRONGBLOCK_IMPROBABLE_WEIGHT);

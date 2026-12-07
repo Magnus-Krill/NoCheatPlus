@@ -56,7 +56,7 @@ public class Reach extends Check {
         boolean cancel = false;
 
         final Location loc = player.getLocation(useLoc);
-        final double distance = getDistanceOverLimit(player, loc.getX(), loc.getY() + eyeHeight, loc.getZ(), block, cc.reachBlockSide);
+        final double distance = getDistanceOverLimit(player, loc.getX(), loc.getY() + eyeHeight, loc.getZ(), block, cc.reachBlockSide, cc.reachLeniency);
         useLoc.setWorld(null);
 
         if (distance > 0) {

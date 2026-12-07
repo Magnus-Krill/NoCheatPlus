@@ -275,6 +275,15 @@ public class RawConfigFile  extends YamlConfiguration {
     }
 
     /**
+     * Like {@link #set(String, Object, int)}, with a comment that the config file gets when the path has none there.
+     * Lines are split at '\n'.
+     */
+    public void set(String path, Object value, int lastChangedBuildNumber, String comment) {
+        set(path, value, lastChangedBuildNumber);
+        setComments(path, List.of(comment.split("\n")));
+    }
+
+    /**
      * Set the build number at which a fundamental change of a value has
      * happened (thus keeping an old value could be a problem).
      * 

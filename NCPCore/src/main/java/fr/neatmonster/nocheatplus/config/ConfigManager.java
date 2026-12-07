@@ -168,6 +168,7 @@ public class ConfigManager {
                         if (overrideCreated) {
                             globalConfig.set(ConfPaths.CONFIGVERSION_CREATED, maxBuildContained);
                         }
+                        addDefaultComments(defaultConfig, globalConfig);
                         // TODO: Only save back if really changed?
                         globalConfig.save(globalFile);
                     }
@@ -186,6 +187,7 @@ public class ConfigManager {
             try {
                 globalConfig.set(ConfPaths.CONFIGVERSION_CREATED, maxBuildContained);
                 globalConfig.set(ConfPaths.CONFIGVERSION_SAVED, maxBuildContained);
+                addDefaultComments(defaultConfig, globalConfig);
                 globalConfig.save(globalFile);
             } catch (final Exception e) {
                 StaticLog.logSevere(e);
@@ -237,6 +239,28 @@ public class ConfigManager {
         }
         worldDataManager.applyConfiguration(newWorldsMap);
         isInitialized = true;
+    }
+
+    /**
+     * Give every path that has a default comment but none in the file that comment, keeping the admin's values and
+     * comments. Missing values are written too, because Bukkit only saves comments of values set in the file.
+     */
+    static void addDefaultComments(final ConfigFile defaults, final ConfigFile config) {
+        for (final String path : defaults.getKeys(true)) {
+            final List<String> comments = defaults.getComments(path);
+            if (comments.isEmpty() || !config.getComments(path).isEmpty()) {
+                continue;
+            }
+            if (!config.contains(path, true)) {
+                if (defaults.isConfigurationSection(path)) {
+                    config.createSection(path);
+                }
+                else {
+                    config.set(path, defaults.get(path));
+                }
+            }
+            config.setComments(path, comments);
+        }
     }
 
     @Deprecated

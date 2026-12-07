@@ -214,6 +214,7 @@ public abstract class ConfPaths {
     private static final String BLOCKBREAK_REACH                         = BLOCKBREAK + "reach.";
     public static final String  BLOCKBREAK_REACH_CHECK                   = BLOCKBREAK_REACH + SUB_ACTIVE;
     public static final String  BLOCKBREAK_REACH_BLOCKSIDE               = BLOCKBREAK_REACH + "blockside";
+    public static final String  BLOCKBREAK_REACH_LENIENCY                = BLOCKBREAK_REACH + "leniency";
     public static final String  BLOCKBREAK_REACH_ACTIONS                 = BLOCKBREAK_REACH + "actions";
 
     private static final String BLOCKBREAK_WRONGBLOCK                    = BLOCKBREAK + "wrongblock.";
@@ -234,6 +235,7 @@ public abstract class ConfPaths {
     private static final String BLOCKINTERACT_REACH                      = BLOCKINTERACT + "reach.";
     public static final String  BLOCKINTERACT_REACH_CHECK                = BLOCKINTERACT_REACH + SUB_ACTIVE;
     public static final String  BLOCKINTERACT_REACH_BLOCKSIDE            = BLOCKINTERACT_REACH + "blockside";
+    public static final String  BLOCKINTERACT_REACH_LENIENCY             = BLOCKINTERACT_REACH + "leniency";
     public static final String  BLOCKINTERACT_REACH_ACTIONS              = BLOCKINTERACT_REACH + "actions";
 
     private static final String BLOCKINTERACT_SPEED                      = BLOCKINTERACT + "speed.";
@@ -282,6 +284,7 @@ public abstract class ConfPaths {
     private static final String BLOCKPLACE_REACH                         = BLOCKPLACE + "reach.";
     public static final String  BLOCKPLACE_REACH_CHECK                   = BLOCKPLACE_REACH + SUB_ACTIVE;
     public static final String  BLOCKPLACE_REACH_BLOCKSIDE               = BLOCKPLACE_REACH + "blockside";
+    public static final String  BLOCKPLACE_REACH_LENIENCY                = BLOCKPLACE_REACH + "leniency";
     public static final String  BLOCKPLACE_REACH_ACTIONS                 = BLOCKPLACE_REACH + "actions";
     
     private static final String BLOCKPLACE_SCAFFOLD                      = BLOCKPLACE + "scaffold.";

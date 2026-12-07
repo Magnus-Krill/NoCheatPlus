@@ -50,6 +50,7 @@ public class BlockPlaceConfig extends ACheckConfig {
     public final ActionList noSwingActions;
 
     public final boolean reachBlockSide;
+    public final double reachLeniency;
     public final ActionList reachActions;
 
     public final ActionList scaffoldActions;
@@ -100,6 +101,7 @@ public class BlockPlaceConfig extends ACheckConfig {
         noSwingActions = config.getOptimizedActionList(ConfPaths.BLOCKPLACE_NOSWING_ACTIONS, Permissions.BLOCKPLACE_NOSWING);
 
         reachBlockSide = config.getBoolean(ConfPaths.BLOCKPLACE_REACH_BLOCKSIDE);
+        reachLeniency = config.getDouble(ConfPaths.BLOCKPLACE_REACH_LENIENCY);
         reachActions = config.getOptimizedActionList(ConfPaths.BLOCKPLACE_REACH_ACTIONS, Permissions.BLOCKPLACE_REACH);
 
         scaffoldAngle = config.getBoolean(ConfPaths.BLOCKPLACE_SCAFFOLD_ANGLE);
