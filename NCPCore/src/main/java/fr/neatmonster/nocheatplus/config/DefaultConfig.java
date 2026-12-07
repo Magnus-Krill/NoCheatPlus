@@ -149,6 +149,7 @@ public class DefaultConfig extends ConfigFile {
         set(ConfPaths.BLOCKBREAK_NOSWING_ACTIONS, "cancel vl>10 log:noswing:0:5:i cancel", 785);
         // Reach
         set(ConfPaths.BLOCKBREAK_REACH_CHECK, "default", 785);
+        set(ConfPaths.BLOCKBREAK_REACH_BLOCKSIDE, true, 1200);
         set(ConfPaths.BLOCKBREAK_REACH_ACTIONS, "cancel", 1154);
         // WrongBlock
         set(ConfPaths.BLOCKBREAK_WRONGBLOCK_CHECK, "default", 785);
@@ -165,6 +166,7 @@ public class DefaultConfig extends ConfigFile {
         set(ConfPaths.BLOCKINTERACT_DIRECTION_ACTIONS, "cancel vl>15 cancel log:bdirection:4:8:i vl>200 cancel log:bdirection:1:5:if cmdc:kickillegalblockinteract:1:5", 1154);
         // Reach
         set(ConfPaths.BLOCKINTERACT_REACH_CHECK, "default", 785);
+        set(ConfPaths.BLOCKINTERACT_REACH_BLOCKSIDE, true, 1200);
         set(ConfPaths.BLOCKINTERACT_REACH_ACTIONS, "cancel log:breach:5:6:i", 1154);
         // Speed
         set(ConfPaths.BLOCKINTERACT_SPEED_CHECK, "default", 785);
@@ -198,6 +200,7 @@ public class DefaultConfig extends ConfigFile {
         set(ConfPaths.BLOCKPLACE_FASTPLACE_ACTIONS, "cancel vl>5 cancel log:fastplace:8:3:i vl>20 cancel log:fastplace:2:4:i vl>80 cancel log:fastplace:0:10:if cmdc:kickfastplace:1:10", 1154);
         // Reach
         set(ConfPaths.BLOCKPLACE_REACH_CHECK, "default", 785);
+        set(ConfPaths.BLOCKPLACE_REACH_BLOCKSIDE, true, 1200);
         set(ConfPaths.BLOCKPLACE_REACH_ACTIONS, "cancel", 1154);
         // NoSwing
         set(ConfPaths.BLOCKPLACE_NOSWING_CHECK, "default", 785);

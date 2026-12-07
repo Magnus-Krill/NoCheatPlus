@@ -16,6 +16,7 @@ package fr.neatmonster.nocheatplus.checks.blockinteract;
 
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
@@ -30,11 +31,43 @@ import fr.neatmonster.nocheatplus.utilities.location.TrigUtil;
  */
 public class Reach extends Check {
 
-    /** The maximum distance allowed to interact with a block in creative mode. */
-    public static final double CREATIVE_DISTANCE = 5.6D;
+    /** Legacy limit to the block middle in creative mode. */
+    private static final double CREATIVE_DISTANCE = 5.6D;
 
-    /** The maximum distance allowed to interact with a block in survival mode. */
-    public static final double SURVIVAL_DISTANCE = 5.2D;
+    /** Legacy limit to the block middle in survival mode. */
+    private static final double SURVIVAL_DISTANCE = 5.2D;
+
+    /** Slack for the server eye position differing slightly from the client's. */
+    private static final double VANILLA_LENIENCY = 0.2D;
+
+    /** Missing from the 1.19.4 compile API, present on every supported server. Includes the creative bonus. */
+    private static final Attribute BLOCK_INTERACTION_RANGE = blockInteractionRange();
+
+    private static Attribute blockInteractionRange() {
+        try {
+            return (Attribute) Attribute.class.getField("BLOCK_INTERACTION_RANGE").get(null);
+        }
+        catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Attribute BLOCK_INTERACTION_RANGE needs Minecraft 1.21.3+", e);
+        }
+    }
+
+    /**
+     * How far the eye is beyond the allowed block reach, positive means too far.
+     * Shared by the block break, place and interact reach checks.
+     */
+    public static double getDistanceOverLimit(final Player player, final double eyeX, final double eyeY,
+            final double eyeZ, final Block block, final boolean blockSide) {
+        if (blockSide) {
+            // Toggle: checks.blockbreak/blockinteract/blockplace.reach.blockside
+            // Vanilla clients pick blocks up to block_interaction_range from the eye to the hit point, and the
+            // server measures to the nearest point of the block cell (Player#isWithinBlockInteractionRange).
+            return TrigUtil.distanceToBlockBox(eyeX, eyeY, eyeZ, block.getX(), block.getY(), block.getZ())
+                    - player.getAttribute(BLOCK_INTERACTION_RANGE).getValue() - VANILLA_LENIENCY;
+        }
+        final double limit = player.getGameMode() == GameMode.CREATIVE ? CREATIVE_DISTANCE : SURVIVAL_DISTANCE;
+        return TrigUtil.distance(eyeX, eyeY, eyeZ, 0.5 + block.getX(), 0.5 + block.getY(), 0.5 + block.getZ()) - limit;
+    }
 
     /**
      * Instantiates a new reach check.
@@ -57,12 +90,8 @@ public class Reach extends Check {
 
         boolean cancel = false;
 
-        final double distanceLimit = player.getGameMode() == GameMode.CREATIVE ? CREATIVE_DISTANCE : SURVIVAL_DISTANCE;
-
-        // Distance is calculated from eye location to center of targeted block. If the player is further away from their
-        // target than allowed, the difference will be assigned to "distance".
         // TODO: On failure loop through flying queue, and do set not working entries to null (!).
-        final double distance = TrigUtil.distance(loc.getX(), loc.getY() + eyeHeight, loc.getZ(), 0.5 + block.getX(), 0.5 + block.getY(), 0.5 + block.getZ()) - distanceLimit;
+        final double distance = getDistanceOverLimit(player, loc.getX(), loc.getY() + eyeHeight, loc.getZ(), block, cc.reachBlockSide);
 
         if (distance > 0) {
             // They failed, increment violation level.

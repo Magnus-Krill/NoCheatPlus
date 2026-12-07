@@ -14,7 +14,8 @@
  */
 package fr.neatmonster.nocheatplus.checks.blockplace;
 
-import org.bukkit.GameMode;
+import static fr.neatmonster.nocheatplus.checks.blockinteract.Reach.getDistanceOverLimit;
+
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -23,18 +24,11 @@ import fr.neatmonster.nocheatplus.actions.ParameterName;
 import fr.neatmonster.nocheatplus.checks.Check;
 import fr.neatmonster.nocheatplus.checks.CheckType;
 import fr.neatmonster.nocheatplus.checks.ViolationData;
-import fr.neatmonster.nocheatplus.utilities.location.TrigUtil;
 
 /**
  * The Reach check will find out if a player interacts with something that's too far away.
  */
 public class Reach extends Check {
-
-    /** The maximum distance allowed to interact with a block in creative mode. */
-    public static final double CREATIVE_DISTANCE = 5.6D;
-
-    /** The maximum distance allowed to interact with a block in survival mode. */
-    public static final double SURVIVAL_DISTANCE = 5.2D;
 
     /** For temporary use: LocUtil.clone before passing deeply, call setWorld(null) after use. */
     private final Location useLoc = new Location(null, 0, 0, 0);
@@ -63,13 +57,8 @@ public class Reach extends Check {
 
         boolean cancel = false;
 
-        final double distanceLimit = player.getGameMode() == GameMode.CREATIVE ? CREATIVE_DISTANCE : SURVIVAL_DISTANCE;
-
-        // Distance is calculated from eye location to center of targeted block. If the player is further away from their
-        // target than allowed, the difference will be assigned to "distance".
-        final Location eyeLoc = player.getLocation(useLoc);
-        eyeLoc.setY(eyeLoc.getY() + eyeHeight);
-        final double distance = TrigUtil.distance(eyeLoc, block) - distanceLimit;
+        final Location loc = player.getLocation(useLoc);
+        final double distance = getDistanceOverLimit(player, loc.getX(), loc.getY() + eyeHeight, loc.getZ(), block, cc.reachBlockSide);
 
         if (distance > 0) {
             // They failed, increment violation level.

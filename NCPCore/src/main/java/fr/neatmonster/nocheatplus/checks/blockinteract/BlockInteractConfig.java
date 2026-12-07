@@ -29,6 +29,7 @@ public class BlockInteractConfig extends ACheckConfig {
 
     public final ActionList directionActions;
 
+    public final boolean reachBlockSide;
     public final ActionList reachActions;
 
     public final long		speedInterval;
@@ -49,6 +50,7 @@ public class BlockInteractConfig extends ACheckConfig {
         directionActions = data.getOptimizedActionList(ConfPaths.BLOCKINTERACT_DIRECTION_ACTIONS,
                 Permissions.BLOCKINTERACT_DIRECTION);
 
+        reachBlockSide = data.getBoolean(ConfPaths.BLOCKINTERACT_REACH_BLOCKSIDE);
         reachActions = data.getOptimizedActionList(ConfPaths.BLOCKINTERACT_REACH_ACTIONS, Permissions.BLOCKINTERACT_REACH);
 
         speedInterval = data.getLong(ConfPaths.BLOCKINTERACT_SPEED_INTERVAL);

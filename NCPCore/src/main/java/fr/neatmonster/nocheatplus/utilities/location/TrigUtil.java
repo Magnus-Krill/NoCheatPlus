@@ -86,6 +86,17 @@ public class TrigUtil {
     }
 
     /**
+     * Distance to the nearest point of the full block cell, like vanilla AABB#distanceToSqr.
+     */
+    public static double distanceToBlockBox(final double x, final double y, final double z,
+            final int blockX, final int blockY, final int blockZ) {
+        final double dx = Math.max(Math.max(blockX - x, x - (blockX + 1)), 0.0);
+        final double dy = Math.max(Math.max(blockY - y, y - (blockY + 1)), 0.0);
+        final double dz = Math.max(Math.max(blockZ - z, z - (blockZ + 1)), 0.0);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /**
      * 3d-distance from location (exact) to block middle.
      *
      * @param location

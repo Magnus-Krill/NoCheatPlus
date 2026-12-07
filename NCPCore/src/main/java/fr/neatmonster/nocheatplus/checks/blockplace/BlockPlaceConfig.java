@@ -49,6 +49,7 @@ public class BlockPlaceConfig extends ACheckConfig {
     public final Set<Material> noSwingExceptions = new HashSet<Material>();
     public final ActionList noSwingActions;
 
+    public final boolean reachBlockSide;
     public final ActionList reachActions;
 
     public final ActionList scaffoldActions;
@@ -98,6 +99,7 @@ public class BlockPlaceConfig extends ACheckConfig {
         config.readMaterialFromList(ConfPaths.BLOCKPLACE_NOSWING_EXCEPTIONS, noSwingExceptions);
         noSwingActions = config.getOptimizedActionList(ConfPaths.BLOCKPLACE_NOSWING_ACTIONS, Permissions.BLOCKPLACE_NOSWING);
 
+        reachBlockSide = config.getBoolean(ConfPaths.BLOCKPLACE_REACH_BLOCKSIDE);
         reachActions = config.getOptimizedActionList(ConfPaths.BLOCKPLACE_REACH_ACTIONS, Permissions.BLOCKPLACE_REACH);
 
         scaffoldAngle = config.getBoolean(ConfPaths.BLOCKPLACE_SCAFFOLD_ANGLE);
